@@ -1,7 +1,7 @@
 import { Notice, Study } from '../components/Bits'
 import { Icon } from '../components/Icon'
 import { FuriganaContext, furiganaFor } from '../components/Ja'
-import { go, type Content } from '../hooks'
+import { go, useDay, type Content } from '../hooks'
 import { KANA_LESSON_INFO } from '../kanaLessons'
 import { useStore } from '../store'
 import { AudioButton } from '../components/AudioButton'
@@ -10,6 +10,7 @@ import { currentPlan } from './Today'
 
 export function Courses({ c }: { c: Content }) {
   const { snap } = useStore()
+  useDay()
   const plan = currentPlan(c, snap)
   const state = (id: string) => snap.lessons.find(s => s.lessonId === id)
   const status = (id: string) => {
@@ -48,6 +49,7 @@ export function Courses({ c }: { c: Content }) {
 /** 回看一课：只列出已经学过的内容 */
 export function LessonPage({ c, id }: { c: Content; id: string }) {
   const { snap } = useStore()
+  useDay()
   const l = c.pack.lessons.find(x => x.id === id)
   if (!l) return <Missing />
   const plan = currentPlan(c, snap)

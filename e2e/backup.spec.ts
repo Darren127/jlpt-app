@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test'
-import { answerAll, spyAudio } from './helpers'
+import { answerAll, spyAudio, tap } from './helpers'
 
 test('export, wipe, restore gives the same progress', async ({ page, browser }) => {
   await spyAudio(page)
   await page.goto('./#/kana-test')
   await answerAll(page)
-  await page.getByRole('button', { name: '进入 N5' }).click()
+  await tap(page, page.getByRole('button', { name: '进入 N5' }))
   await page.goto('./#/me')
   const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: '导出备份' }).click()])
   await expect(page.getByText(/备份已导出/)).toBeVisible()

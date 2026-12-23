@@ -22,8 +22,9 @@ export function review(c: Card, remembered: boolean, now: Date): Card {
   return { ...card, id: c.id, due: due > now ? due : new Date(+startOfDay(now) + DAY) }
 }
 
-/** 日期曾被调到很远的将来时，那时排的复习不可信，现在就复习 */
-const isDue = (c: Card, now: Date) => c.due <= now || (c.last_review !== undefined && +c.last_review > +now + DAY)
+/** 日期曾被调到很远的将来时，那时排的复习不可信，现在就复习。新卡片最多排在第二天。 */
+const isDue = (c: Card, now: Date) =>
+  c.due <= now || (c.last_review ? +c.last_review > +now + DAY : +c.due > +now + 2 * DAY)
 
 export const dueCount = (cs: Card[], now: Date) => cs.filter(c => isDue(c, now)).length
 

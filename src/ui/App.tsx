@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import './app.css'
-import { dropOldAudio } from './audio'
+import { dropOldAudio, kanaAudio, keepOffline } from './audio'
 import { Notice } from './components/Bits'
 import { TabBar } from './components/TabBar'
 import { useContent, useRoute } from './hooks'
@@ -15,12 +15,21 @@ import { useStore } from './store'
 
 export function App({ update }: { update?: ReactNode }) {
   const c = useContent()
-  const { broken } = useStore()
+  const { broken, latest } = useStore()
   const [page = 'today', arg = ''] = useRoute()
   useEffect(() => {
-    void dropOldAudio()
     void navigator.storage?.persist?.() // 请浏览器不要自动清掉学习记录
   }, [])
+  // 音频更新后旧缓存会清掉，把学过的内容重新存好，离线也能复习
+  useEffect(() => {
+    if (!c) return
+    const learned = new Set(latest().cards.map(x => x.id))
+    void dropOldAudio().then(() => keepOffline([
+      ...kanaAudio(c.kana.filter(k => learned.has(k.id))),
+      ...c.pack.words.filter(w => learned.has(w.id)).flatMap(w => [w.audio, w.example.audio]),
+      ...c.pack.grammar.filter(g => learned.has(g.id)).flatMap(g => g.examples.map(e => e.audio)),
+    ]))
+  }, [c, latest])
 
   const alert = broken && <div className="page" style={{ minHeight: 0, paddingBottom: 0 }}><Notice kind="bad"><p><strong>记录无法保存</strong></p><p>浏览器不让本 APP 存储，或手机空间已满。现在学的内容关掉后会丢失。请检查空间，或不要使用无痕模式。</p></Notice></div>
   if (!c) return <main className="page"><p className="muted">正在打开…</p></main>

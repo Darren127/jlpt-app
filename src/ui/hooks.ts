@@ -37,10 +37,29 @@ export function useRoute(): string[] {
   return route
 }
 
+/** 日期变了就重新计算。手机上的 APP 常常放在后台过夜，回来时页面不会重新打开。 */
+export function useDay(): string {
+  const [day, set] = useState(() => dayKey(new Date()))
+  useEffect(() => {
+    const check = () => set(dayKey(new Date()))
+    const timer = setInterval(check, 60_000)
+    document.addEventListener('visibilitychange', check)
+    addEventListener('pageshow', check)
+    addEventListener('focus', check)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', check)
+      removeEventListener('pageshow', check)
+      removeEventListener('focus', check)
+    }
+  }, [])
+  return day
+}
+
 export const go = (to: string) => { location.hash = `#/${to}` }
 
 export function addToday(log: DayLog[], add: Partial<Omit<DayLog, 'date'>>, now = new Date()): DayLog {
   const date = dayKey(now)
   const old = log.find(l => l.date === date) ?? { date, blocks: 0, reviews: 0 }
-  return { date, blocks: old.blocks + (add.blocks ?? 0), reviews: old.reviews + (add.reviews ?? 0) }
+  return { date, blocks: old.blocks + (add.blocks ?? 0), reviews: old.reviews + (add.reviews ?? 0), kana: (old.kana ?? 0) + (add.kana ?? 0) }
 }

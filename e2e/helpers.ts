@@ -1,10 +1,16 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 import kana from '../content/kana.json' with { type: 'json' }
 import n5 from '../content/n5.json' with { type: 'json' }
 
 const bare = (s: string) => s.replace(/\{([^|]+)\|[^}]+\}/g, '$1')
 type Q = { id: string; choices: string[]; answer: number }
 const all: Q[] = n5.lessons.flatMap(l => [...l.practice, ...l.test, ...l.passage.questions]) as Q[]
+
+/** 底部按钮有连点保护，测试要像人一样隔一会儿再点 */
+export async function tap(page: Page, target: Locator) {
+  await page.waitForTimeout(310)
+  await target.click()
+}
 
 /** 按题目内容找答案。五十音题：看字用读音，听音用正在播放的文件。 */
 export async function answerAll(page: Page) {
@@ -29,7 +35,7 @@ export async function answerAll(page: Page) {
       }
     }
     await options.nth(right).click()
-    await page.getByRole('button', { name: /^(下一题|看结果)$/ }).click()
+    await tap(page, page.getByRole('button', { name: /^(下一题|看结果)$/ }))
   }
 }
 /** 记下最近播放的音频，用来回答听音题 */
@@ -46,6 +52,6 @@ export async function learnAll(page: Page) {
     await expect(more.or(quiz).or(end).first()).toBeVisible()
     if (await end.isVisible()) return
     if (await quiz.isVisible()) await answerAll(page)
-    else await more.click()
+    else await tap(page, more)
   }
 }

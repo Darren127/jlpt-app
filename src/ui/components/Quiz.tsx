@@ -29,7 +29,8 @@ interface Props {
   retry?: 'wrong' | 'fresh'
   /** 题目随机生成时，要把题目也存下来 */
   keepQuestions?: boolean
-  header?: ReactNode
+  /** 题目上方的文章或对话。对话放不出来时调用 onFail，就能跳过题目。 */
+  header?: (onFail: () => void) => ReactNode
   after?: ReactNode
   /** 通过时要一起写入的内容 */
   onPass: (ratio: number) => Patch
@@ -54,6 +55,7 @@ export function Quiz(p: Props) {
   const [answers, setAnswers] = useState(start.answers)
   const [picked, setPicked] = useState<number | null>(null)
   const [audioFailed, setAudioFailed] = useState(false)
+  const [headerFailed, setHeaderFailed] = useState(false)
   const [result, setResult] = useState<{ right: number; total: number; wrong: string[]; passed: boolean } | null>(null)
   const busy = useRef(false)
   const next = useRef<HTMLButtonElement>(null)
@@ -79,7 +81,7 @@ export function Quiz(p: Props) {
     const again = !passed && p.retry !== 'fresh'
     save({
       ...extra, stats: [...stats.values()], cards: [...cards, ...(extra.cards ?? [])],
-      ...(again ? { sessions: [session(r.wrongIds, [], round + 1)] } : { dropSessions: [p.sessionKey] }),
+      ...(again ? { sessions: [session(r.wrongIds, [], round + 1)] } : { dropSessions: [...(extra.dropSessions ?? []), p.sessionKey] }),
     })
     setResult({ right: qs.length - r.wrongIds.length - all.filter(a => a === SKIPPED).length, total: all.filter(a => a !== SKIPPED).length, wrong: r.wrongIds, passed })
   }
@@ -144,7 +146,7 @@ export function Quiz(p: Props) {
   return (
     <Study title={p.title} at={n} of={qs.length}
       foot={picked !== null && <button ref={next} className="btn main" onClick={() => advance([...answers, picked])}>{n + 1 === qs.length ? '看结果' : '下一题'}</button>}>
-      {p.header}
+      {p.header?.(() => setHeaderFailed(true))}
       <div className="stack" key={q.id + round}>
         <p className="small muted num">第 {n + 1} 题，共 {qs.length} 题</p>
         <h2>{ASK[q.type]}</h2>
@@ -152,7 +154,7 @@ export function Quiz(p: Props) {
           : q.type !== 'response' && q.prompt && <Ja text={q.prompt} />}
         <Gloss items={q.gloss} />
         {q.audio && <AudioButton src={q.audio} label="播放录音" big auto onFail={() => setAudioFailed(true)} />}
-        {audioFailed && picked === null && <button className="btn" onClick={skip}>跳过这题，不计分</button>}
+        {(audioFailed || headerFailed) && picked === null && <button className="btn" onClick={skip}>跳过这题，不计分</button>}
         <div className={short ? 'choices short' : 'choices'}>
           {q.choices.map((c, i) => {
             const mark = picked === null ? '' : i === q.answer ? 'right' : i === picked ? 'wrong' : ''

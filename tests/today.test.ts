@@ -35,7 +35,7 @@ test('all lessons done', () => {
 })
 test('kana comes first, one lesson a day, then its final test', () => {
   expect(plan({ kanaPassed: false })).toMatchObject({ lessonId: 'kana-1', blocks: 4 })
-  expect(plan({ kanaPassed: false, states: [state('kana-1', 4, true)], log: [{ date: dayKey(now), blocks: 4, reviews: 0 }] })).toMatchObject({ lessonId: 'kana-2', blocks: 0 })
+  expect(plan({ kanaPassed: false, states: [state('kana-1', 4, true)], log: [{ date: dayKey(now), blocks: 0, reviews: 0, kana: 1 }] })).toMatchObject({ lessonId: 'kana-2', blocks: 0 })
   const all = Array.from({ length: 10 }, (_, i) => state(`kana-${i + 1}`, 4, true))
   expect(plan({ kanaPassed: false, states: all })).toMatchObject({ lessonId: 'kana-test', testPending: true })
 })
@@ -44,4 +44,7 @@ test('clock or time zone moved back a day does not hand out new words twice', ()
 })
 test('a log from a badly wrong clock does not block learning', () => {
   expect(plan({ log: [{ date: '2027-12-24', blocks: 2, reviews: 0 }] }).blocks).toBe(2)
+})
+test('kana studied today does not use up the N5 words of the day', () => {
+  expect(plan({ log: [{ date: dayKey(now), blocks: 0, reviews: 0, kana: 1 }] }).blocks).toBe(2)
 })

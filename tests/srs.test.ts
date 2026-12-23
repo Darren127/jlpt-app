@@ -30,3 +30,6 @@ test('a card scheduled while the clock was a year ahead is not lost', () => {
   const c = review(newCard('w1', now), true, new Date(+now + 365 * day))
   expect(dueCards([c], now)).toHaveLength(1)
 })
+test('a card first learned while the clock was a year ahead is not lost', () => {
+  expect(dueCards([newCard('w1', new Date(+now + 365 * day))], now)).toHaveLength(1)
+})

@@ -35,7 +35,7 @@ export function KanaLesson({ c, no }: { c: Content; no: number }) {
       save({
         cards: items.filter(k => !k.special && !have.has(k.id)).map(k => newCard(k.id, now)),
         lessons: [{ lessonId: id, blocksDone: 4, passed: false, bestScore: null }],
-        log: [addToday(s.log, { blocks: 4 }, now)], dropSessions: [key],
+        log: [addToday(s.log, { kana: 1 }, now)], dropSessions: [key],
       })
     }
     go(`kana-quiz/${no}`)

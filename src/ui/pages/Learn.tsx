@@ -54,11 +54,11 @@ export function GrammarBody({ g }: { g: Grammar }) {
   )
 }
 
-export function PassageText({ lesson, showText }: { lesson: Lesson; showText: boolean }) {
+export function PassageText({ lesson, showText, onFail }: { lesson: Lesson; showText: boolean; onFail?: () => void }) {
   const p = lesson.passage
   return (
     <section className="card stack">
-      {p.audio && <div><AudioButton src={p.audio} label="播放对话" big /></div>}
+      {p.audio && <div><AudioButton src={p.audio} label="播放对话" big onFail={onFail} /></div>}
       {showText ? <Ja text={p.text} /> : <p className="muted">先听对话，做完题再看原文。可以多听几遍。</p>}
       <Gloss items={p.gloss} />
     </section>
@@ -82,9 +82,11 @@ export function Learn({ c, id }: { c: Content; id: string }) {
   const lesson = c.pack.lessons.find(l => l.id === id)
   const [allowed] = useState(() => { const p = currentPlan(c, latest()); return p.lessonId === id ? p.blocks : 0 })
   const [first] = useState(() => latest().lessons.find(s => s.lessonId === id)?.blocksDone ?? 0)
-  const block = snap.lessons.find(s => s.lessonId === id)?.blocksDone ?? 0
+  // 练习一做完就记成学完，但画面要停在结果页，所以先记住现在的位置
+  const [held, setHeld] = useState<{ block: number; at: number } | null>(null)
+  const block = held?.block ?? snap.lessons.find(s => s.lessonId === id)?.blocksDone ?? 0
   const key = `step-${id}-${block}`
-  const at = snap.sessions.find(s => s.key === key)?.index ?? 0
+  const at = held?.at ?? snap.sessions.find(s => s.key === key)?.index ?? 0
 
   useEffect(() => {
     if (!lesson) return
@@ -109,9 +111,11 @@ export function Learn({ c, id }: { c: Content; id: string }) {
   const steps = blockSteps(lesson, block, c)
   const step = steps[Math.min(at, steps.length - 1)]
 
+  const moveTo = (index: number): Patch => ({ sessions: [{ key, index, answers: [], questionIds: [], updatedAt: new Date().toISOString() }] })
+  const finishQuiz = { onPass: () => { setHeld({ block, at }); return forward() }, onDone: () => setHeld(null) }
   /** 最后一步时，把这一小段标记为学完，并加入复习 */
   function forward(): Patch {
-    if (at + 1 < steps.length) return { sessions: [{ key, index: at + 1, answers: [], questionIds: [], updatedAt: new Date().toISOString() }] }
+    if (at + 1 < steps.length) return moveTo(at + 1)
     const s = latest(), now = new Date()
     const have = new Set(s.cards.map(x => x.id))
     const old = s.lessons.find(x => x.lessonId === id)
@@ -122,7 +126,7 @@ export function Learn({ c, id }: { c: Content; id: string }) {
       dropSessions: [key],
     }
   }
-  const next = <button className="btn main" onClick={() => save(forward())}>{at + 1 === steps.length ? '学完这一段' : '下一个'}</button>
+  const next = <>{at > 0 && <button className="btn" onClick={() => save(moveTo(at - 1))}>上一个</button>}<button className="btn main" onClick={() => save(forward())}>{at + 1 === steps.length ? '学完这一段' : '下一个'}</button></>
   const pos = { title, at, of: steps.length }
 
   let body
@@ -132,18 +136,18 @@ export function Learn({ c, id }: { c: Content; id: string }) {
   else if (step.kind === 'kanji') body = <Study {...pos} foot={next}><div key={step.k.id} className="stack">
     <StrokeOrder text={step.k.char} /><KanjiReadings k={step.k} c={c} /><ReportButton itemId={step.k.id} /></div></Study>
   else if (step.kind === 'grammar') body = <Study {...pos} foot={next}><div key={step.g.id} className="stack"><GrammarBody g={step.g} /><ReportButton itemId={step.g.id} /></div></Study>
-  else if (step.kind === 'practice') body = <PracticeQuiz key="practice" sessionKey={`practice-${id}`} title="练习" questions={lesson.practice} onDone={() => save(forward())} />
+  else if (step.kind === 'practice') body = <PracticeQuiz key="practice" sessionKey={`practice-${id}`} title="练习" questions={lesson.practice} {...finishQuiz} />
   else body = <PracticeQuiz key="passage" sessionKey={`passage-${id}`} title={lesson.passage.kind === 'reading' ? '阅读' : '听力'} questions={lesson.passage.questions}
-    header={<PassageText lesson={lesson} showText={lesson.passage.kind === 'reading'} />}
+    header={onFail => <PassageText lesson={lesson} showText={lesson.passage.kind === 'reading'} onFail={onFail} />}
     after={<section className="stack"><h3>{lesson.passage.kind === 'reading' ? '译文' : '原文和译文'}</h3>
       {lesson.passage.kind === 'listening' && <PassageText lesson={lesson} showText />}<p className="pre">{lesson.passage.zh}</p></section>}
-    onDone={() => save(forward())} />
+    {...finishQuiz} />
 
   return <FuriganaContext value={furiganaFor(snap.settings.furigana, lesson.no)}>{body}</FuriganaContext>
 }
 
-function PracticeQuiz(p: { sessionKey: string; title: string; questions: Lesson['practice']; header?: ReactNode; after?: ReactNode; onDone: () => void }) {
-  return <Quiz {...p} pass={0} onPass={() => ({})} doneLabel="继续" />
+function PracticeQuiz(p: { sessionKey: string; title: string; questions: Lesson['practice']; header?: (onFail: () => void) => ReactNode; after?: ReactNode; onPass: () => Patch; onDone: () => void }) {
+  return <Quiz {...p} pass={0} doneLabel="继续" />
 }
 
 export function LessonTest({ c, id }: { c: Content; id: string }) {

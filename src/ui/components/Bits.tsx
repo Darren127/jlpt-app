@@ -1,10 +1,20 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import type { Example } from '../../content/types'
 import { go } from '../hooks'
 import { useStore } from '../store'
 import { AudioButton } from './AudioButton'
 import { Icon, type IconName } from './Icon'
 import { Gloss, Ja } from './Ja'
+
+/**
+ * 底部按钮点一下后画面就换了，第二下会落在新按钮上。所以短时间内的第二下不算。
+ * 用事件自带的时间，和手机日期无关。
+ */
+export const tapGuard = { ms: 300 }
+let lastTap = -Infinity
+function guard(e: MouseEvent) {
+  if (e.timeStamp - lastTap < tapGuard.ms) { e.preventDefault(); e.stopPropagation() } else lastTap = e.timeStamp
+}
 
 export function Notice({ kind = 'info', children }: { kind?: 'info' | 'good' | 'bad' | 'warn'; children: ReactNode }) {
   const icon = { info: 'info', good: 'check', bad: 'alert', warn: 'alert' }[kind] as IconName
@@ -33,7 +43,7 @@ export function Study({ title, at, of, back = 'today', foot, children }: { title
         </div>
       </div>
       {children}
-      {foot && <div className="study-foot">{foot}</div>}
+      {foot && <div className="study-foot" onClickCapture={guard}>{foot}</div>}
     </main>
   )
 }

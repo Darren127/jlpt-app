@@ -3,7 +3,7 @@ import { backupDue } from '../../data/backup'
 import { BLOCKS, planToday } from '../../core/today'
 import { Notice, Progress } from '../components/Bits'
 import { InstallHint } from '../InstallGuide'
-import type { Content } from '../hooks'
+import { useDay, type Content } from '../hooks'
 import { KANA_LESSON_INFO } from '../kanaLessons'
 import { useStore } from '../store'
 
@@ -19,6 +19,7 @@ export function currentPlan(c: Content, snap: ReturnType<typeof useStore>['snap'
 
 export function Today({ c }: { c: Content }) {
   const { snap } = useStore()
+  useDay()
   const now = new Date()
   const plan = currentPlan(c, snap, now)
   const { minutes, kanaPassed } = snap.settings

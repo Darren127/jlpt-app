@@ -29,7 +29,7 @@ test('reopening continues at the same question', async () => {
   expect(await screen.findByText('第 4 题，共 10 题')).toBeVisible()
 })
 test('says so when progress cannot be saved', async () => {
-  await openApp('#/test/n5-l01', ready, s => ({ ...s, save: () => Promise.reject(new DOMException('full', 'QuotaExceededError')) }))
+  await openApp('#/test/n5-l01', ready, s => ({ ...s, save: p => (p.sessions ? Promise.reject(new DOMException('full', 'QuotaExceededError')) : s.save(p)) }))
   await userEvent.click((await choices())[0])
   expect(await screen.findByText(/记录无法保存/)).toBeVisible()
 })

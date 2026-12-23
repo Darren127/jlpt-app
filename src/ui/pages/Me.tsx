@@ -20,7 +20,7 @@ export function Me() {
   const { snap, latest, save, replaceAll } = useStore()
   const { settings } = snap
   const set = (s: Partial<Settings>) => save({ settings: { ...latest().settings, ...s } })
-  const days = snap.log.filter(l => l.blocks || l.reviews).length
+  const days = snap.log.filter(l => l.blocks || l.reviews || l.kana).length
   const mastered = snap.cards.filter(c => c.id.includes('-w') && c.stability >= MASTERED_DAYS).length
   const weakest = snap.stats.filter(s => s.total >= 5 && s.right < s.total).sort((a, b) => a.right / a.total - b.right / b.total)[0]
   return <>
