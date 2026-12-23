@@ -8,9 +8,10 @@ export type Gloss = Record<string, string>
 
 export interface Example { ja: JaText; zh: string; audio: string; gloss?: Gloss }
 
+/** special：促音、长音符号，单独没有发音，不出单字题 */
 export interface Kana {
-  id: string; char: string; romaji: string; script: 'hira' | 'kata'; lesson: number
-  audio: string; strokes: string[]; example: Example
+  id: string; char: string; romaji: string; special?: true; script: 'hira' | 'kata'; lesson: number
+  audio: string; example: Example
 }
 
 export interface Word {
