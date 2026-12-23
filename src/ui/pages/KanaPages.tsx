@@ -9,7 +9,7 @@ import { Quiz } from '../components/Quiz'
 import { Mixed } from '../components/Ja'
 import { StrokeOrder } from '../components/StrokeOrder'
 import { addToday, go, type Content } from '../hooks'
-import { KANA_LESSON_INFO } from '../kanaLessons'
+import { KANA_LESSON_INFO, KANA_MARK } from '../kanaLessons'
 import { useStore } from '../store'
 import { Missing } from './Learn'
 
@@ -47,9 +47,8 @@ export function KanaLesson({ c, no }: { c: Content; no: number }) {
         <button className="btn main" onClick={next}>{at === 0 ? '开始' : at === items.length ? '做小测验' : '下一个'}</button></>}>
       {!k ? <><h2>{info.title}</h2><p className="pre"><Mixed text={info.note} /></p><p className="muted">共 {items.length} 个。先听，再跟着念，再看笔顺。</p></>
         : <div className="face" key={k.id}>
-          <StrokeOrder text={k.char} />
-          <p className="word">{k.special ? (k.char === 'ー' ? '长音' : '停一拍') : k.romaji}</p>
-          <AudioButton src={k.audio} label="听发音" big auto />
+          <StrokeOrder text={k.char}><div className="row"><p className="romaji">{k.special ? (k.char === 'ー' ? '长音' : '停一拍') : k.romaji}</p>
+            <AudioButton src={k.audio} label="听发音" big auto /></div></StrokeOrder>
           <div className="card row" style={{ width: '100%' }}>
             <p className="grow" style={{ textAlign: 'left' }}><span lang="ja" className="ja">{k.example.ja}</span>　{k.example.zh}</p>
             <AudioButton src={k.example.audio} label="听例词" />
@@ -66,7 +65,7 @@ export function KanaQuiz({ c, no }: { c: Content; no: number }) {
   const state = snap.lessons.find(s => s.lessonId === id)
   if (!KANA_LESSON_INFO[no - 1]) return <Missing />
   if (state?.blocksDone !== 4) return <Study title={`五十音第 ${no} 课测验`} foot={<a className="btn main" href={`#/kana/${no}`}>先学这一课</a>}><Notice><p>学完这一课再来做测验。</p></Notice></Study>
-  return <Quiz sessionKey={`quiz-${id}`} title={`五十音第 ${no} 课测验`} questions={questions} keepQuestions pass={PASS_LESSON}
+  return <Quiz sessionKey={`quiz-${id}`} title={`五十音第 ${no} 课测验`} questions={questions} keepQuestions pass={PASS_LESSON} stamp={KANA_MARK[no - 1]}
     onPass={ratio => { const s = latest().lessons.find(x => x.lessonId === id)!; return { lessons: [{ ...s, passed: true, bestScore: Math.max(s.bestScore ?? 0, ratio) }] } }}
     onDone={() => go('today')} doneLabel="回到今天" />
 }
@@ -83,7 +82,7 @@ function KanaTestRound({ c, again }: { c: Content; again: () => void }) {
     return kanaQuestions([...pick('hira'), ...pick('kata')], c.kana)
   })
   useEffect(() => { void keepOffline(kanaAudio(c.kana)) }, [c])
-  return <Quiz sessionKey="kana-test" title="五十音毕业测验" questions={questions} keepQuestions pass={PASS_KANA} retry="fresh" onRestart={again}
+  return <Quiz sessionKey="kana-test" title="五十音毕业测验" questions={questions} keepQuestions pass={PASS_KANA} stamp="卒" retry="fresh" onRestart={again}
     onPass={() => ({ settings: { ...latest().settings, kanaPassed: true } })} onDone={() => go('today')} doneLabel="进入 N5" />
 }
 

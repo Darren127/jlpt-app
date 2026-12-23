@@ -8,6 +8,7 @@ import { AudioButton } from '../components/AudioButton'
 import { ExampleRow, Notice, ReportButton, Study } from '../components/Bits'
 import { FuriganaContext, furiganaFor, Gloss, Ja, Mixed } from '../components/Ja'
 import { Quiz } from '../components/Quiz'
+import { Squares } from '../components/Hana'
 import { StrokeOrder } from '../components/StrokeOrder'
 import { addToday, go, type Content } from '../hooks'
 import { useStore } from '../store'
@@ -48,7 +49,7 @@ export function GrammarBody({ g }: { g: Grammar }) {
       <p className="card"><strong lang="ja">{g.form}</strong></p>
       <p className="pre"><Mixed text={g.explain} /></p>
       <h3>例句</h3>
-      <ul className="list">{g.examples.map(e => <li key={e.audio} style={{ padding: 'var(--s3) var(--s4)' }}><ExampleRow e={e} /></li>)}</ul>
+      <ul className="list">{g.examples.map(e => <li key={e.audio} style={{ padding: 'var(--s3) 0' }}><ExampleRow e={e} /></li>)}</ul>
       <Notice kind="warn"><p><strong>容易犯的错</strong></p><p><Mixed text={g.mistake} /></p></Notice>
     </div>
   )
@@ -131,7 +132,7 @@ export function Learn({ c, id }: { c: Content; id: string }) {
 
   let body
   if (step.kind === 'word') body = <Study {...pos} foot={next}><div key={step.w.id} className="stack">
-    <div className="face"><p lang="ja" className="word">{step.w.surface}</p><AudioButton src={step.w.audio} label="听发音" big auto /></div>
+    <div className="face"><Squares text={step.w.surface} /><AudioButton src={step.w.audio} label="听发音" big auto /></div>
     <WordBody w={step.w} /><ReportButton itemId={step.w.id} /></div></Study>
   else if (step.kind === 'kanji') body = <Study {...pos} foot={next}><div key={step.k.id} className="stack">
     <StrokeOrder text={step.k.char} /><KanjiReadings k={step.k} c={c} /><ReportButton itemId={step.k.id} /></div></Study>
@@ -163,7 +164,7 @@ export function LessonTest({ c, id }: { c: Content; id: string }) {
     return { lessons: [{ ...s, passed: s.passed || passed, bestScore: firstRound() ? Math.max(s.bestScore ?? 0, ratio) : s.bestScore }] }
   }
   return <FuriganaContext value={furiganaFor(snap.settings.furigana, lesson.no)}>
-    <Quiz sessionKey={`test-${id}`} title={`第 ${lesson.no} 课测验`} questions={lesson.test} pass={PASS_LESSON} onPass={keep(true)}
+    <Quiz sessionKey={`test-${id}`} title={`第 ${lesson.no} 课测验`} questions={lesson.test} pass={PASS_LESSON} stamp={`${lesson.no}`} onPass={keep(true)}
       onFail={keep(false)}
       onDone={() => go('today')} doneLabel="回到今天" />
   </FuriganaContext>

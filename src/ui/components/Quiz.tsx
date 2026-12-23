@@ -6,6 +6,7 @@ import type { Patch, Session } from '../../data/db'
 import { useStore } from '../store'
 import { AudioButton } from './AudioButton'
 import { Notice, ReportButton, Study } from './Bits'
+import { Squares, Stamp } from './Hana'
 import { Icon } from './Icon'
 import { Gloss, Ja, Mixed } from './Ja'
 
@@ -23,6 +24,8 @@ interface Props {
   sessionKey: string
   title: string
   questions: Question[]
+  /** 通过后写在红花中间的字 */
+  stamp?: string
   /** 及格线；0 表示只练习，做完就算过 */
   pass: number
   /** 不及格时：只重做错题，或整份重来 */
@@ -119,10 +122,10 @@ export function Quiz(p: Props) {
       <Study title={p.title} foot={result.passed
         ? <button className="btn main" onClick={p.onDone}>{p.doneLabel}</button>
         : <button className="btn main" onClick={redo}>{p.retry === 'fresh' ? '换一批题再考' : `重做错的 ${result.wrong.length} 题`}</button>}>
-        <h2>答对 {result.right} 题，共 {result.total} 题</h2>
-        {p.pass > 0 && (result.passed
-          ? <Notice kind="good"><p>通过了。</p></Notice>
-          : <Notice kind="warn"><p>{p.retry === 'fresh' ? `要答对 ${Math.round(p.pass * 100)}% 才通过。` : '还差一点。把错的题重做一遍，全部答对就通过。'}</p></Notice>)}
+        {p.pass > 0 && result.passed && <div className="passed"><Stamp>{p.stamp ?? '合'}</Stamp><p lang="ja" className="praise">よくできました</p><p>通过了。</p></div>}
+        <h2 className={p.pass > 0 && result.passed ? 'center' : undefined}>答对 {result.right} 题，共 {result.total} 题</h2>
+        {p.pass > 0 && !result.passed && (
+          <Notice kind="warn"><p>{p.retry === 'fresh' ? `要答对 ${Math.round(p.pass * 100)}% 才通过。` : '还差一点。把错的题重做一遍，全部答对就通过。'}</p></Notice>)}
         {result.wrong.length > 0 && <section className="stack">
           <h3>答错的题</h3>
           {result.wrong.map(id => {
@@ -150,7 +153,7 @@ export function Quiz(p: Props) {
       <div className="stack" key={q.id + round}>
         <p className="small muted num">第 {n + 1} 题，共 {qs.length} 题</p>
         <h2>{ASK[q.type]}</h2>
-        {q.type === 'kana-see' ? <p lang="ja" className="prompt-kana">{q.prompt}</p>
+        {q.type === 'kana-see' ? <Squares text={q.prompt} />
           : q.type !== 'response' && q.prompt && <Ja text={q.prompt} />}
         <Gloss items={q.gloss} />
         {q.audio && <AudioButton src={q.audio} label="播放录音" big auto onFail={() => setAudioFailed(true)} />}

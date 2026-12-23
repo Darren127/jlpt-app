@@ -1,3 +1,6 @@
+/** 每一课的代表字，用在进度格和红花里 */
+export const KANA_MARK = ['あ', 'さ', 'な', 'や', 'が', 'きゃ', 'ア', 'ナ', 'ガ', 'キャ']
+
 export const KANA_LESSON_INFO: { title: string; note: string }[] = [
   { title: '平假名 あ行・か行', note: '日语有两套假名：平假名和片假名，读音完全一样。先学平假名，它最常用。\n前五个是元音 a i u e o，后面的假名几乎都是「辅音＋元音」。' },
   { title: '平假名 さ行・た行', note: '注意三个不规则的读音：し 是 shi，ち 是 chi，つ 是 tsu。' },

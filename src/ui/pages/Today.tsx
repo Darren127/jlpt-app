@@ -2,9 +2,11 @@ import type { ReactNode } from 'react'
 import { backupDue } from '../../data/backup'
 import { BLOCKS, planToday } from '../../core/today'
 import { Notice, Progress } from '../components/Bits'
+import { Hana } from '../components/Hana'
+import { Mixed } from '../components/Ja'
 import { InstallHint } from '../InstallGuide'
 import { useDay, type Content } from '../hooks'
-import { KANA_LESSON_INFO } from '../kanaLessons'
+import { KANA_LESSON_INFO, KANA_MARK } from '../kanaLessons'
 import { useStore } from '../store'
 
 /** N5 全部课程完成后的规模（设计文档第 4 节） */
@@ -17,7 +19,7 @@ export function currentPlan(c: Content, snap: ReturnType<typeof useStore>['snap'
   })
 }
 
-export function Today({ c }: { c: Content }) {
+export function Today({ c, update }: { c: Content; update?: ReactNode }) {
   const { snap } = useStore()
   useDay()
   const now = new Date()
@@ -45,12 +47,22 @@ export function Today({ c }: { c: Content }) {
     ['阅读', passages('reading'), N5.reading, '篇'], ['听力', passages('listening'), N5.listening, '段'],
   ] as const
 
+  const [head, sub] = kanaNo ? [`五十音 第 ${kanaNo} 课`, KANA_LESSON_INFO[+kanaNo - 1].title]
+    : lesson ? [`N5 第 ${lesson.no} 课`, lesson.title]
+      : plan.lessonId === 'kana-test' ? ['五十音毕业测验', '平假名和片假名'] : ['N5', '每天复习']
+  const cells = kanaPassed ? c.pack.lessons.map(l => ({ id: l.id, mark: `${l.no}` })) : KANA_MARK.map((mark, i) => ({ id: `kana-${i + 1}`, mark }))
+
   return <>
-    <h1>今天</h1>
+    <header className="cover label"><div>
+      <p lang="ja" className="cheer">がんばって</p>
+      <h1>{head}</h1>
+      <p><Mixed text={sub} /></p>
+    </div></header>
+    {update}
     <InstallHint />
     {fresh && <Notice><p>从零开始，先学五十音。每天约 {minutes} 分钟，学过的会自动安排复习。</p></Notice>}
     {plan.paused && <Notice kind="warn"><p>待复习的比较多，今天先复习，不上新课。明天再继续。</p></Notice>}
-    {first ? <section className="card stack">
+    {first ? <section className="stack">
       <ol className="steps">{steps.map(s => <li key={s.key}><span>{s.label}</span></li>)}</ol>
       <a className="btn main wide" href={`#/${first.to}`}>{first.key === 'test' ? '开始测验' : '开始今天的学习'}</a>
     </section> : <Notice kind="good">
@@ -61,17 +73,21 @@ export function Today({ c }: { c: Content }) {
       <p>已经超过 7 天没有备份。学习记录只存在这台设备里，建议备份一份。</p><a className="btn" href="#/me">去备份</a>
     </Notice>}
     <section className="stack">
-      <h2>N5 进度</h2>
-      <div className="skills">
+      <div className="row between"><h2>{kanaPassed ? 'N5 进度' : '五十音'}</h2><span className="small muted num">学完 {cells.filter(x => has(x.id)).length} 课，共 {cells.length} 课</span></div>
+      <ol className="squares lessons" aria-label={kanaPassed ? 'N5 的进度' : '五十音的进度'}>
+        {cells.map((x, i) => {
+          const now = x.id === plan.lessonId
+          return <li key={x.id} className={now ? 'now' : has(x.id) ? 'done' : undefined} aria-label={`第 ${i + 1} 课，${has(x.id) ? '已通过' : now ? '正在学' : '未解锁'}`}>
+            {has(x.id) && <Hana />}<span lang="ja">{x.mark}</span>
+          </li>
+        })}
+      </ol>
+      {kanaPassed && <div className="skills">
         {skills.map(([name, n, max, unit]) => <div key={name} style={{ display: 'contents' }}>
           <span>{name}</span><Progress value={n} max={max} label={name} /><span className="small muted num">{n} / {max} {unit}</span>
         </div>)}
-      </div>
-      <ul className="levels" aria-label="级别">
-        <li className={kanaPassed ? '' : 'now'}>五十音{kanaPassed && ' ✓'}</li>
-        {['N5', 'N4', 'N3', 'N2', 'N1'].map(l => <li key={l} className={kanaPassed && l === 'N5' ? 'now' : ''}>{l}</li>)}
-      </ul>
-      <p className="small muted">每天 {minutes} 分钟，新学 {BLOCKS[minutes] * 4} 个词。可以在「我」里调整。</p>
+      </div>}
+      {kanaPassed && <p className="small muted">每天 {minutes} 分钟，新学 {BLOCKS[minutes] * 4} 个词。可以在「我」里调整。</p>}
     </section>
   </>
 }

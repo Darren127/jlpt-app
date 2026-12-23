@@ -1,3 +1,5 @@
 pyopenjtalk-plus
 jamdict-data
 pytest
+fonttools
+brotli

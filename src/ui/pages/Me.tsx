@@ -117,6 +117,7 @@ export function Sources() {
     <section className="stack"><h2>课程内容</h2><p>讲解、例句和题目由 AI 编写，经过词典核对和重读，没有日语老师审核，可能有少量错误。看到不对的地方，可以点「这里有问题」。</p><p>JLPT 官方不公布词汇和语法清单，级别参考通行的整理。题目是仿照题型的原创题，不是真题。</p></section>
     <section className="stack"><h2>词典核对</h2><p>单词的写法和读音用 <a href="https://www.edrdg.org/jmdict/j_jmdict.html">JMdict</a> 核对。JMdict 属于 Electronic Dictionary Research and Development Group，按 CC BY-SA 4.0 授权使用。</p></section>
     <section className="stack"><h2>笔顺</h2><p>笔顺数据来自 <a href="https://kanjivg.tagaini.net">KanjiVG</a>，© Ulrich Apel，按 CC BY-SA 3.0 授权使用。</p></section>
+    <section className="stack"><h2>字体</h2><p>日语字体为 <a href="https://github.com/googlefonts/zen-marugothic">Zen Maru Gothic</a>，© 2021 The Zen Maru Gothic Project Authors，按 SIL Open Font License 1.1 授权使用，只保留了课程用到的字。</p></section>
     <section className="stack"><h2>语音</h2><p>用 Open JTalk（Modified BSD License）合成。主要声音为 HTS voice <a href="https://github.com/icn-lab/htsvoice-tohoku-f01">tohoku-f01</a>，© 2015 Intelligent Communication Network (Ito-Nose) Laboratory, Tohoku University，按 CC BY 4.0 授权使用。对话的另一个声音为 HTS Voice “Mei”，© MMDAgent Project Team, Nagoya Institute of Technology，按 CC BY 3.0 授权使用。这些是合成语音，不是真人录音。</p></section>
   </>
 }

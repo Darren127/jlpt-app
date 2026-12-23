@@ -45,6 +45,6 @@ export function App({ update }: { update?: ReactNode }) {
   const [tab, body] = ({
     courses: ['courses', <Courses c={c} />], 'kana-chart': ['courses', <KanaChart c={c} />], mock: ['mock', <Mock />],
     me: ['me', <Me />], sources: ['me', <Sources />], install: ['me', <InstallGuide />],
-  } as Record<string, [string, ReactNode]>)[page] ?? ['today', <>{update}<Today c={c} /></>]
+  } as Record<string, [string, ReactNode]>)[page] ?? ['today', <Today c={c} update={update} />]
   return <>{alert}<main className="page" key={page}>{body}</main><TabBar current={tab} /></>
 }

@@ -27,7 +27,7 @@ export function AudioButton({ src, label, auto, big, onFail }: Props) {
 
   const text = failed ? '播放失败，重试' : label
   return (
-    <button type="button" className="btn" aria-label={text} onClick={() => play()}>
+    <button type="button" className={big ? 'btn green' : 'btn sound'} aria-label={text} onClick={() => play()}>
       <Icon name={failed ? 'retry' : 'sound'} />{(big || failed) && <span>{failed ? '重试' : label}</span>}
     </button>
   )

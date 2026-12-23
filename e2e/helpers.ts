@@ -20,7 +20,7 @@ export async function answerAll(page: Page) {
     if (!(await label.isVisible())) return
     const options = page.getByRole('button', { name: /^选项/ })
     const names = (await options.allTextContents()).map(t => t.trim())
-    const see = page.locator('.prompt-kana')
+    const see = page.locator('.study .cells')
     let right: number
     if (await see.isVisible()) {
       const ch = await see.textContent()

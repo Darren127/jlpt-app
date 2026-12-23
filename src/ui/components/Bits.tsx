@@ -48,7 +48,7 @@ export function Study({ title, at, of, back = 'today', foot, children }: { title
       <div className="study-top">
         <button className="btn plain" aria-label="退出，进度会保留" onClick={() => go(back)}><Icon name="cross" /></button>
         <div className="grow stack">
-          <h1 ref={h} tabIndex={-1} style={{ fontSize: 'var(--t-body)', outline: 'none' }}>{title}</h1>
+          <h1 ref={h} tabIndex={-1}>{title}</h1>
           {of ? <Progress value={at ?? 0} max={of} label="进度" /> : null}
         </div>
         <SpeedButton />

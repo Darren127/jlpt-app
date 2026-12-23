@@ -1,20 +1,27 @@
+@font-face { font-family: "Zen Maru Gothic"; font-weight: 400 500; font-display: swap; src: url("./fonts/zen-maru-medium.woff2") format("woff2"); }
+@font-face { font-family: "Zen Maru Gothic"; font-weight: 600 900; font-display: swap; src: url("./fonts/zen-maru-bold.woff2") format("woff2"); }
+/* 练习簿：绿色封面、绿格线、红笔。绿色用在链接和选项，红色只给主要按钮和红花。 */
 :root {
   color-scheme: light dark;
-  --bg: #FAFAF7; --surface: #FFFFFF; --sunken: #F0F0EA; --line: #DAD9D0;
-  --ink: #1E2128; --muted: #5C606B;
-  --main: #2F4B8F; --on-main: #FFFFFF; --main-soft: #E6EBF6;
-  --good: #1D6B45; --good-soft: #E1F1E8; --bad: #A93226; --bad-soft: #F9E6E3; --warn: #7A5200; --warn-soft: #FBF0D6;
+  --bg: #FBFDFC; --surface: #FFFFFF; --sunken: #E4F1EB; --line: #A9D3C2;
+  --ink: #16332A; --muted: #4D6B60;
+  --main: #0E5C46; --on-main: #FFFFFF; --main-soft: #E4F1EB;
+  --act: #C4261B; --on-act: #FFFFFF; --hana: #D6382C;
+  --cover: #0E5C46; --spine: #083E2F; --on-cover: #FFFFFF; --now: #FFF3C9;
+  --good: #0E5C46; --good-soft: #DDF1E8; --bad: #B3231A; --bad-soft: #FBE4E1; --warn: #7A4B00; --warn-soft: #FFF3C9;
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
-  --t-small: 14px; --t-body: 16px; --t-lead: 20px; --t-title: 24px; --t-ja: 22px; --t-word: 44px; --t-kana: 128px;
-  --radius: 10px; --tap: 48px;
+  --t-small: 14px; --t-body: 16px; --t-lead: 20px; --t-title: 28px; --t-ja: 22px; --t-word: 44px; --t-kana: 128px;
+  --rule: 1.5px solid var(--line); --radius: 10px; --tap: 48px;
   --font-zh: system-ui, -apple-system, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
-  --font-ja: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic", "Meiryo", sans-serif;
+  --font-ja: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic", "Meiryo", sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #15171C; --surface: #1E2128; --sunken: #282C35; --line: #3A3F4B;
-    --ink: #ECECE6; --muted: #A9ADB8;
-    --main: #A9BDF2; --on-main: #15203F; --main-soft: #28345A;
-    --good: #83D3A8; --good-soft: #1B3A2B; --bad: #F2A093; --bad-soft: #472420; --warn: #E9C46F; --warn-soft: #3D3118;
+    --bg: #0E2A21; --surface: #143529; --sunken: #1D4537; --line: #2F5647;
+    --ink: #EAF5F0; --muted: #A9C4B9;
+    --main: #8FD6B8; --on-main: #0B2119; --main-soft: #1D4537;
+    --act: #F2A093; --on-act: #3A0D08; --hana: #F2A093;
+    --cover: #0A1F18; --spine: #061510; --on-cover: #EAF5F0; --now: #4A3E14;
+    --good: #8FD6B8; --good-soft: #1B4632; --bad: #F2A093; --bad-soft: #472420; --warn: #E9C46F; --warn-soft: #4A3E14;
   }
 }

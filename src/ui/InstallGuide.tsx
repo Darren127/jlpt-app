@@ -17,9 +17,9 @@ export function InstallGuide() {
   return <>
     <h1>加到主屏幕</h1>
     <Notice kind="warn"><p>iPhone 上，浏览器和主屏幕 APP 的记录是分开的。如果已经学了一些，先导出备份，再到主屏幕的 APP 里恢复。</p></Notice>
-    <section className="stack"><h2>iPhone（Safari）</h2><ol className="steps card">
+    <section className="stack"><h2>iPhone（Safari）</h2><ol className="steps">
       <li><span>点浏览器的「分享」按钮（方框加向上箭头）</span></li><li><span>往下滑，点「添加到主屏幕」</span></li><li><span>点右上角「添加」</span></li></ol></section>
-    <section className="stack"><h2>Android（Chrome）</h2><ol className="steps card">
+    <section className="stack"><h2>Android（Chrome）</h2><ol className="steps">
       <li><span>点右上角的三个点</span></li><li><span>点「添加到主屏幕」或「安装应用」</span></li><li><span>点「安装」</span></li></ol></section>
   </>
 }

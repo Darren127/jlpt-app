@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { review } from '../../core/srs'
 import { AudioButton } from '../components/AudioButton'
 import { Notice, ReportButton, Study } from '../components/Bits'
+import { Squares } from '../components/Hana'
 import { Ja, Mixed } from '../components/Ja'
 import { addToday, go, type Content } from '../hooks'
 import { useStore } from '../store'
@@ -11,21 +12,21 @@ import { KanjiReadings, WordBody } from './Learn'
 function Front({ id, c }: { id: string; c: Content }) {
   if (id.startsWith('k-')) {
     const k = c.kana.find(x => x.id === id)!
-    return <><p className="muted">怎么读？</p><p lang="ja" className="prompt-kana">{k.char}</p></>
+    return <><p className="muted">怎么读？</p><Squares text={k.char} /></>
   }
-  if (id.includes('-k')) return <><p className="muted">怎么读？什么意思？</p><p lang="ja" className="prompt-kana">{c.kanji(id).char}</p></>
+  if (id.includes('-k')) return <><p className="muted">怎么读？什么意思？</p><Squares text={c.kanji(id).char} /></>
   if (id.includes('-g')) {
     const g = c.grammar(id)
     return <><p className="muted">用日语怎么说？</p><h2>{g.examples[0].zh}</h2></>
   }
   const w = c.word(id)
-  return <><p className="muted">怎么读？什么意思？</p><p lang="ja" className="word">{w.surface}</p><AudioButton src={w.audio} label="听发音" big /></>
+  return <><p className="muted">怎么读？什么意思？</p><Squares text={w.surface} /><AudioButton src={w.audio} label="听发音" big /></>
 }
 
 function Back({ id, c }: { id: string; c: Content }) {
   if (id.startsWith('k-')) {
     const k = c.kana.find(x => x.id === id)!
-    return <div className="face"><p className="word">{k.romaji}</p><AudioButton src={k.audio} label="听发音" big auto /><p><span lang="ja">{k.example.ja}</span>　{k.example.zh}</p></div>
+    return <div className="face"><div className="row"><p className="romaji">{k.romaji}</p><AudioButton src={k.audio} label="听发音" big auto /></div><p><span lang="ja">{k.example.ja}</span>　{k.example.zh}</p></div>
   }
   if (id.includes('-k')) return <KanjiReadings k={c.kanji(id)} c={c} />
   if (id.includes('-g')) {
@@ -64,7 +65,7 @@ export function Review({ c }: { c: Content }) {
   return (
     <Study title={second ? '再看一次刚才不记得的' : '复习'} at={second ? undefined : ids.length - queue.length} of={second ? undefined : ids.length}
       foot={open
-        ? <><button className="btn" onClick={() => answer(false)}>不记得</button><button className="btn main" onClick={() => answer(true)}>记得</button></>
+        ? <><button className="btn even" onClick={() => answer(false)}>不记得</button><button className="btn main" onClick={() => answer(true)}>记得</button></>
         : <button className="btn main" onClick={() => setOpen(true)}>看答案</button>}>
       <div className="face" key={`${id}-${second}`}><Front id={id} c={c} /></div>
       {open && <div className="stack"><Back id={id} c={c} /><ReportButton key={id} itemId={id} /></div>}
