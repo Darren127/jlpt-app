@@ -1,13 +1,75 @@
 """生成音频。只重做文字有变化的文件。用法：python scripts/make_audio.py"""
 import json, os, pathlib, subprocess, sys
 from concurrent.futures import ProcessPoolExecutor
+from functools import lru_cache
 import numpy as np
+import pyopenjtalk
 from ja import hira2kata, sayable, word_sayable
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "public" / "audio"
 INDEX = OUT / "index.json"
-VERSION = "1"
+VERSION = "2"
+
+# 语速，1 是正常。初学者要听得清，所以都放慢；单个假名另外拉长到固定的长度。
+SPEED = {"word": 0.65, "sentence": 0.72, "dialogue": 0.78}
+KANA_SECONDS = 0.36
+LEAD, TAIL = 0.2, 0.3
+# 主要声音用 tohoku-f01；对话里的 B 用 Mei。Mei 念单个假名时会变成很短的杂音，不要用它念假名。
+VOICE = str(ROOT / "scripts" / "voices" / "tohoku-f01-neutral.htsvoice")
+
+@lru_cache(maxsize=None)
+def _engine(voice):
+    return pyopenjtalk.HTSEngine(voice.encode() if voice else pyopenjtalk.DEFAULT_HTS_VOICE)
+
+def _tts(text, speed, voice=VOICE):
+    e = _engine(voice)
+    e.set_speed(speed)
+    return e.synthesize(pyopenjtalk.extract_fullcontext(text)), e.get_sampling_frequency()
+
+def _loud(x, sr, level):
+    w = int(0.02 * sr)
+    rms = np.array([np.sqrt(np.mean(x[i:i + w] ** 2)) for i in range(0, len(x) - w, w)])
+    return np.flatnonzero(rms > level * rms.max()) * 0.02
+
+def steady(x, sr):
+    """清楚的声音从第几秒开始、一共多少秒。短促的杂音不会算成长的声音。"""
+    on = _loud(x, sr, 0.2)
+    return float(on[0]), len(on) * 0.02
+
+def _trim(x, sr):
+    """去掉多余的静音，并统一音量"""
+    on = _loud(x, sr, 0.02)
+    body = x[int(max(0, on[0] - 0.03) * sr):int((on[-1] + 0.07) * sr)]
+    body = body * (26000 / np.abs(body).max())
+    return np.concatenate([np.zeros(int((LEAD - 0.03) * sr)), body, np.zeros(int(TAIL * sr))])
+
+def long_kana(k):
+    """把单个假名写成拉长元音的样子，并确认音素没有变（「シー」会被念成 si，要写成「シイ」）。"""
+    want = pyopenjtalk.g2p(k).split()
+    for text in (k + "ー", *(k + v for v in "アイウエオ")):
+        if [p.lower() for p in pyopenjtalk.g2p(text).split()] == [p.lower() for p in want + want[-1:]]: return text
+    raise ValueError(f"语音工具念不准：{k}")
+
+def synth(lines, kind):
+    if kind == "kana":
+        # 单个假名太短，语音工具念不清楚，所以拉长元音来念，和老师示范时一样
+        for speed in (0.7, 0.6, 0.5, 0.42, 0.35, 0.3):
+            x, sr = _tts(long_kana(lines[0]), speed)
+            if steady(x, sr)[1] >= KANA_SECONDS: break
+        return _trim(x, sr), sr
+    parts = []
+    for line in lines:
+        who, sep, body = line.partition("：")
+        x, sr = _tts(body if sep else line, SPEED[kind], None if sep and who == "B" else VOICE)
+        parts += [_trim(x, sr), np.zeros(int(sr * (0.2 if len(lines) > 1 else 0)))]
+    return np.concatenate(parts), sr
+
+def kind_of(name, lines):
+    if name.startswith("k-") and "-ex" not in name and len(lines[0]) <= 2 and not lines[0].endswith("ー"): return "kana"
+    if name.startswith("k-") or ("-w" in name and "-ex" not in name): return "word"
+    return "dialogue" if len(lines) > 1 else "sentence"
+
 
 def say(marked):
     text = sayable(marked)
@@ -42,14 +104,9 @@ def jobs():
     return out
 
 def render(job):
-    import pyopenjtalk
     name, lines = job
-    parts, sr = [], 48000
-    for line in lines:
-        who, sep, body = line.partition("：")
-        x, sr = pyopenjtalk.tts(body if sep else line, speed=0.9, half_tone=-4.0 if sep and who == "B" else 0.0)
-        parts += [x, np.zeros(int(sr * (0.5 if len(lines) > 1 else 0.1)))]
-    pcm = np.clip(np.concatenate(parts), -32768, 32767).astype("<i2").tobytes()
+    x, sr = synth(lines, kind_of(name, lines))
+    pcm = np.clip(x, -32768, 32767).astype("<i2").tobytes()
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "s16le", "-ar", str(sr), "-ac", "1", "-i", "-", "-ar", "24000", "-b:a", "64k", str(OUT / f"{name}.mp3")], input=pcm, check=True)
     return name
 
@@ -59,7 +116,7 @@ if __name__ == "__main__":
     have = json.loads(INDEX.read_text("utf-8")) if INDEX.exists() else {}
     todo = [(k, v.split("|", 1)[1].split("\n")) for k, v in want.items() if have.get(k) != v or not (OUT / f"{k}.mp3").exists()]
     with ProcessPoolExecutor(min(8, os.cpu_count() or 2)) as ex:
-        for _ in ex.map(render, todo, chunksize=8): pass
+        for _ in ex.map(render, todo, chunksize=4): pass
     for f in OUT.glob("*.mp3"):
         if f.stem not in want: f.unlink()
     INDEX.write_text(json.dumps(want, ensure_ascii=False, indent=0, sort_keys=True), "utf-8")
