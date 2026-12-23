@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import './app.css'
-import { dropOldAudio, kanaAudio, keepOffline } from './audio'
+import { dropOldAudio, kanaAudio, keepOffline, setSpeed } from './audio'
 import { Notice } from './components/Bits'
 import { TabBar } from './components/TabBar'
 import { useContent, useRoute } from './hooks'
@@ -15,7 +15,8 @@ import { useStore } from './store'
 
 export function App({ update }: { update?: ReactNode }) {
   const c = useContent()
-  const { broken, latest } = useStore()
+  const { broken, latest, snap } = useStore()
+  setSpeed(snap.settings.speed) // 要在按钮自动播放之前生效，所以不放进 effect
   const [page = 'today', arg = ''] = useRoute()
   useEffect(() => {
     void navigator.storage?.persist?.() // 请浏览器不要自动清掉学习记录

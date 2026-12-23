@@ -29,6 +29,16 @@ export function Progress({ value, max, label }: { value: number; max: number; la
   )
 }
 
+/** 学习时随手切换语速 */
+function SpeedButton() {
+  const { snap, latest, save } = useStore()
+  const slow = snap.settings.speed === 'slow'
+  return (
+    <button className="btn speed" aria-label={slow ? '语速：慢速，点一下改为正常' : '语速：正常，点一下改为慢速'}
+      onClick={() => save({ settings: { ...latest().settings, speed: slow ? 'normal' : 'slow' } })}>{slow ? '慢速' : '正常'}</button>
+  )
+}
+
 /** 学习、复习、测验共用的全屏框架：顶部可退出并显示进度，底部是主要按钮 */
 export function Study({ title, at, of, back = 'today', foot, children }: { title: string; at?: number; of?: number; back?: string; foot?: ReactNode; children: ReactNode }) {
   const h = useRef<HTMLHeadingElement>(null)
@@ -41,6 +51,7 @@ export function Study({ title, at, of, back = 'today', foot, children }: { title
           <h1 ref={h} tabIndex={-1} style={{ fontSize: 'var(--t-body)', outline: 'none' }}>{title}</h1>
           {of ? <Progress value={at ?? 0} max={of} label="进度" /> : null}
         </div>
+        <SpeedButton />
       </div>
       {children}
       {foot && <div className="study-foot" onClickCapture={guard}>{foot}</div>}

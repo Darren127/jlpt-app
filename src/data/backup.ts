@@ -16,7 +16,7 @@ const KEYS: Record<(typeof LISTS)[number], string> = { cards: 'id', lessons: 'le
 
 function validSettings(s: Settings | undefined): boolean {
   return !!s && [10, 15, 30].includes(s.minutes) && ['auto', 'always', 'tap'].includes(s.furigana)
-    && typeof s.kanaPassed === 'boolean' && isDate(s.firstUseAt) && (s.lastBackupAt === null || isDate(s.lastBackupAt))
+    && [undefined, 'normal', 'slow'].includes(s.speed) && typeof s.kanaPassed === 'boolean' && isDate(s.firstUseAt) && (s.lastBackupAt === null || isDate(s.lastBackupAt))
 }
 
 export function parseBackup(text: string): ParsedBackup {

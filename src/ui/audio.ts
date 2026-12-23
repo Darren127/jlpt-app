@@ -35,10 +35,28 @@ export async function dropOldAudio(): Promise<void> {
   } catch { /* 清理失败没有影响 */ }
 }
 
+/** 慢速是正常的七成，音调不变 */
+const SLOW = 0.7
+let rate = 1
 let current: HTMLAudioElement | null = null
-/** 播放一次。返回 false 表示文件放不出来。 */
-export async function playOnce(src: string): Promise<boolean> {
+
+export function setSpeed(speed: 'normal' | 'slow' | undefined): void {
+  rate = speed === 'slow' ? SLOW : 1
+  if (current) current.playbackRate = rate
+}
+/** 停下正在播放的声音，例如离开页面时 */
+export const stop = () => current?.pause()
+/** 播放，同一时间只有一个声音。失败时抛出错误，由调用的人决定怎么提示 */
+export async function start(src: string): Promise<HTMLAudioElement> {
   current?.pause()
   const a = (current = new Audio(audioUrl(src)))
-  try { await a.play(); return true } catch (e) { return (e as DOMException).name === 'AbortError' }
+  a.defaultPlaybackRate = rate // 有的浏览器载入文件后会恢复成默认速度，所以两个都设
+  a.playbackRate = rate
+  await a.play()
+  return a
+}
+
+/** 播放一次。返回 false 表示文件放不出来。 */
+export async function playOnce(src: string): Promise<boolean> {
+  try { await start(src); return true } catch (e) { return (e as DOMException).name === 'AbortError' }
 }

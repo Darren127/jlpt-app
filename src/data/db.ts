@@ -5,6 +5,8 @@ import type { DayLog, LessonState, Minutes } from '../core/today'
 
 export interface Settings {
   minutes: Minutes; furigana: 'auto' | 'always' | 'tap'; kanaPassed: boolean
+  /** 语速。旧记录里没有这一项，当作正常。 */
+  speed?: 'normal' | 'slow'
   firstUseAt: string; lastBackupAt: string | null
 }
 /** 做到一半的测验。五十音的题目是随机出的，所以连题目一起存。 */
@@ -36,7 +38,7 @@ interface Schema extends DBSchema {
 
 export const emptySnapshot = (now: Date): Snapshot => ({
   cards: [], lessons: [], log: [], sessions: [], reports: [], stats: [],
-  settings: { minutes: 15, furigana: 'auto', kanaPassed: false, firstUseAt: now.toISOString(), lastBackupAt: null },
+  settings: { minutes: 15, furigana: 'auto', kanaPassed: false, speed: 'normal', firstUseAt: now.toISOString(), lastBackupAt: null },
 })
 
 export interface Store {

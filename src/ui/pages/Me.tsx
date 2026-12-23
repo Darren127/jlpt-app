@@ -36,6 +36,11 @@ export function Me() {
       <p className="small muted">每天新学 {BLOCKS[settings.minutes] * 4} 个词。五十音阶段每天一课。</p>
     </section>
     <section className="stack">
+      <h2>语速</h2>
+      <Segmented name="speed" legend="语速" value={settings.speed ?? 'normal'} onChange={speed => set({ speed })} options={[['normal', '正常'], ['slow', '慢速']]} />
+      <p className="small muted">学习时也可以点右上角切换。</p>
+    </section>
+    <section className="stack">
       <h2>汉字上的假名</h2>
       <Segmented name="furigana" legend="汉字上的假名" value={settings.furigana} onChange={furigana => set({ furigana })} options={[['auto', '自动'], ['always', '一直显示'], ['tap', '点了才显示']]} />
       <p className="small muted">「自动」：N5 前 25 课显示，之后点一下才显示。</p>
@@ -55,7 +60,7 @@ function Backup({ snap, onSaved, replaceAll }: { snap: Snapshot; onSaved: () => 
 
   async function save() {
     const now = new Date()
-    const name = `一步日语备份-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}.json`
+    const name = `GambatteJapanese备份-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}.json`
     const file = new File([exportBackup({ ...snap, settings: { ...snap.settings, lastBackupAt: now.toISOString() } }, now)], name, { type: 'application/json' })
     // iPhone 加到主屏幕后不能直接下载，要用分享菜单「存储到文件」
     const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)

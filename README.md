@@ -1,4 +1,4 @@
-# 一步日语
+# Gambatte Japanese
 
 从五十音到 JLPT N1 的个人学习 APP。现在是试用版：五十音全部，N5 前 5 课。
 

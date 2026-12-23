@@ -14,7 +14,7 @@ export default defineConfig({
   plugins: [react(), VitePWA({
     registerType: 'prompt',
     manifest: {
-      name: '一步日语', short_name: '一步日语', description: '从五十音到 N1，每天学一点日语', lang: 'zh-CN',
+      name: 'Gambatte Japanese', short_name: 'Gambatte', description: '从五十音到 N1，每天学一点日语', lang: 'zh-CN',
       display: 'standalone', background_color: '#FAFAF7', theme_color: '#FAFAF7', start_url: './', scope: './',
       icons: [
         { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
