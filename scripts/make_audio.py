@@ -9,7 +9,7 @@ from ja import hira2kata, sayable, word_sayable
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "public" / "audio"
 INDEX = OUT / "index.json"
-VERSION = "3"
+VERSION = "4"
 
 # 语速，1 是正常。初学者要听得清，所以都放慢；单个假名另外拉长到固定的长度。
 SPEED = {"word": 0.65, "sentence": 0.72, "dialogue": 0.78}
@@ -60,7 +60,7 @@ def synth(lines, kind):
             if steady(x, sr)[1] >= KANA_SECONDS: break
         return _trim(x, sr), sr
     if kind == "word":
-        for speed in (SPEED["word"], 0.55, 0.47, 0.4):   # 两拍的短词再放慢一些
+        for speed in (SPEED["word"], 0.55, 0.47, 0.4, 0.33, 0.3):   # 两拍的短词再放慢一些
             x, sr = _tts(lines[0], speed)
             x = _trim(x, sr)
             if len(x) / sr - LEAD - TAIL >= WORD_SECONDS: break
