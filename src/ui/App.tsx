@@ -1,0 +1,40 @@
+import { useEffect, type ReactNode } from 'react'
+import './app.css'
+import { dropOldAudio } from './audio'
+import { Notice } from './components/Bits'
+import { TabBar } from './components/TabBar'
+import { useContent, useRoute } from './hooks'
+import { InstallGuide } from './InstallGuide'
+import { Courses, LessonPage, Mock } from './pages/Courses'
+import { KanaChart, KanaLesson, KanaQuiz, KanaTest } from './pages/KanaPages'
+import { Learn, LessonTest } from './pages/Learn'
+import { Me, Sources } from './pages/Me'
+import { Review } from './pages/Review'
+import { Today } from './pages/Today'
+import { useStore } from './store'
+
+export function App({ update }: { update?: ReactNode }) {
+  const c = useContent()
+  const { broken } = useStore()
+  const [page = 'today', arg = ''] = useRoute()
+  useEffect(() => {
+    void dropOldAudio()
+    void navigator.storage?.persist?.() // 请浏览器不要自动清掉学习记录
+  }, [])
+
+  const alert = broken && <div className="page" style={{ minHeight: 0, paddingBottom: 0 }}><Notice kind="bad"><p><strong>记录无法保存</strong></p><p>浏览器不让本 APP 存储，或手机空间已满。现在学的内容关掉后会丢失。请检查空间，或不要使用无痕模式。</p></Notice></div>
+  if (!c) return <main className="page"><p className="muted">正在打开…</p></main>
+
+  const full = {
+    review: () => <Review c={c} />, learn: () => <Learn key={arg} c={c} id={arg} />, test: () => <LessonTest key={arg} c={c} id={arg} />,
+    kana: () => <KanaLesson key={arg} c={c} no={+arg} />, 'kana-quiz': () => <KanaQuiz key={arg} c={c} no={+arg} />, 'kana-test': () => <KanaTest c={c} />,
+    lesson: () => <LessonPage key={arg} c={c} id={arg} />,
+  }[page]
+  if (full) return <>{alert}{full()}</>
+
+  const [tab, body] = ({
+    courses: ['courses', <Courses c={c} />], 'kana-chart': ['courses', <KanaChart c={c} />], mock: ['mock', <Mock />],
+    me: ['me', <Me />], sources: ['me', <Sources />], install: ['me', <InstallGuide />],
+  } as Record<string, [string, ReactNode]>)[page] ?? ['today', <>{update}<Today c={c} /></>]
+  return <>{alert}<main className="page" key={page}>{body}</main><TabBar current={tab} /></>
+}
