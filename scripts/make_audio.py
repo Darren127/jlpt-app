@@ -1,5 +1,5 @@
 """生成音频。只重做文字有变化的文件。用法：python scripts/make_audio.py"""
-import json, os, pathlib, subprocess, sys
+import json, os, re, pathlib, subprocess, sys
 from concurrent.futures import ProcessPoolExecutor
 from functools import lru_cache
 import numpy as np
@@ -9,11 +9,12 @@ from ja import hira2kata, sayable, word_sayable
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "public" / "audio"
 INDEX = OUT / "index.json"
-VERSION = "2"
+VERSION = "3"
 
 # 语速，1 是正常。初学者要听得清，所以都放慢；单个假名另外拉长到固定的长度。
 SPEED = {"word": 0.65, "sentence": 0.72, "dialogue": 0.78}
 KANA_SECONDS = 0.36
+WORD_SECONDS = 0.45
 LEAD, TAIL = 0.2, 0.3
 # 主要声音用 tohoku-f01；对话里的 B 用 Mei。Mei 念单个假名时会变成很短的杂音，不要用它念假名。
 VOICE = str(ROOT / "scripts" / "voices" / "tohoku-f01-neutral.htsvoice")
@@ -55,9 +56,15 @@ def synth(lines, kind):
     if kind == "kana":
         # 单个假名太短，语音工具念不清楚，所以拉长元音来念，和老师示范时一样
         for speed in (0.7, 0.6, 0.5, 0.42, 0.35, 0.3):
-            x, sr = _tts(long_kana(lines[0]), speed)
+            x, sr = _tts(long_kana(hira2kata(lines[0])), speed)
             if steady(x, sr)[1] >= KANA_SECONDS: break
         return _trim(x, sr), sr
+    if kind == "word":
+        for speed in (SPEED["word"], 0.55, 0.47, 0.4):   # 两拍的短词再放慢一些
+            x, sr = _tts(lines[0], speed)
+            x = _trim(x, sr)
+            if len(x) / sr - LEAD - TAIL >= WORD_SECONDS: break
+        return x, sr
     parts = []
     for line in lines:
         who, sep, body = line.partition("：")
@@ -66,6 +73,7 @@ def synth(lines, kind):
     return np.concatenate(parts), sr
 
 def kind_of(name, lines):
+    if len(lines) == 1 and re.fullmatch("[ぁ-ヺ]", lines[0]): return "kana"
     if name.startswith("k-") and "-ex" not in name and len(lines[0]) <= 2 and not lines[0].endswith("ー"): return "kana"
     if name.startswith("k-") or ("-w" in name and "-ex" not in name): return "word"
     return "dialogue" if len(lines) > 1 else "sentence"
