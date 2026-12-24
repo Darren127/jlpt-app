@@ -6,7 +6,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 FREE_POS = {"助詞", "助動詞", "記号", "フィラー", "接頭詞"}
 FREE_GROUP = {"接尾", "数", "固有名詞"}
 FREE_WORDS = {"する", "さん", "です", "ます", "の", "で", "王"}   # 语法词和人名
-CLOCK = re.compile(r"[一二三四五六七八九十]+時(半)?")
+CLOCK = re.compile(r"[一二三四五六七八九十]+時(半)?|[一二三四五六七八九十百千万]+円")
 LISTEN_ONLY = {"response", "express", "task", "point"}
 
 def _db():
@@ -27,6 +27,7 @@ def unknown(text, known):
     out = []
     text = CLOCK.sub("一", plain(text)).replace("じゃありません", "です").replace("＿", "、").replace("★", "、")
     known = known | {k[:-1] for k in known if k.endswith("に")}
+    if "いい" in known: known |= {"よい", "良い"}   # いい 变化时用 よ
     for t in tokens(text):
         if t["pos"] in FREE_POS or t["pos_group1"] in FREE_GROUP: continue
         if {t["string"], t["orig"]} & (known | FREE_WORDS): continue

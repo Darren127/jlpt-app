@@ -51,3 +51,9 @@ def test_wrong_furigana(pack):
     p, d = pack; p["words"][0]["example"]["ja"] = "{私|わだし}です。"; has(check([], p, d), "w1", "读音")
 def test_kanji_without_furigana(pack):
     p, d = pack; p["words"][0]["example"]["ja"] = "私です。"; has(check([], p, d), "w1", "注音")
+def test_prices_and_forms_of_ii_count_as_learned():
+    from check_content import unknown
+    known = {"いい", "これ", "天気"}
+    assert unknown("これは{三千円|さんぜんえん}です。", known) == []
+    assert unknown("{天気|てんき}はよくなかったです。", known) == []
+    assert unknown("{天気|てんき}はよくなかったです。", {"天気"}) != []

@@ -1,6 +1,6 @@
 # Gambatte Japanese
 
-从五十音到 JLPT N1 的个人学习 APP。现在是试用版：五十音全部，N5 前 5 课。
+从五十音到 JLPT N1 的个人学习 APP。现在是试用版：五十音全部，N5 前 10 课（共约 50 课，陆续加入）。
 
 ```bash
 npm install && npm run dev      # 本地打开

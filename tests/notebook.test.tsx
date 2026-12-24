@@ -25,7 +25,7 @@ test('the home page marks finished kana lessons with a flower and shows where yo
 test('the home page shows N5 lessons after kana', async () => {
   await openApp('#/today', { settings: settings(), lessons: [passed('n5-l01')] })
   expect(await screen.findByRole('heading', { level: 1, name: 'N5 第 2 课' })).toBeVisible()
-  expect(within(screen.getByRole('list', { name: 'N5 的进度' })).getAllByRole('listitem')).toHaveLength(5)
+  expect(within(screen.getByRole('list', { name: 'N5 的进度' })).getAllByRole('listitem')).toHaveLength(pack.lessons.length)
   expect(screen.getByText('文字词汇')).toBeVisible()
 })
 test('passing a lesson test earns a flower', async () => {

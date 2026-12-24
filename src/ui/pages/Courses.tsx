@@ -42,7 +42,7 @@ export function Courses({ c }: { c: Content }) {
     <section className="stack">
       <h2>N5</h2>
       <ul className="list">{c.pack.lessons.map(l => <Row key={l.id} id={l.id} to={`lesson/${l.id}`} no={l.no} title={l.title} />)}</ul>
-      <p className="small muted">试用版有前 5 课，其余约 45 课会陆续加入。</p>
+      <p className="small muted">现在有 {c.pack.lessons.length} 课，全部约 50 课，会陆续加入。</p>
     </section>
     <section className="stack">
       <h2>N4 – N1</h2>
