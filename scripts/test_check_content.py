@@ -57,3 +57,7 @@ def test_prices_and_forms_of_ii_count_as_learned():
     assert unknown("これは{三千円|さんぜんえん}です。", known) == []
     assert unknown("{天気|てんき}はよくなかったです。", known) == []
     assert unknown("{天気|てんき}はよくなかったです。", {"天気"}) != []
+def test_prohibition_and_words_with_o_count_as_learned():
+    from check_content import unknown
+    assert unknown("お{菓子|かし}を{食|た}べてはいけません。", {"お菓子", "食べる"}) == []
+    assert unknown("お{菓子|かし}です。", {"食べる"}) != []

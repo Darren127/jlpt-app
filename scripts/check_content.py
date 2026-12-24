@@ -25,8 +25,8 @@ def composed(s, known):
 
 def unknown(text, known):
     out = []
-    text = CLOCK.sub("一", plain(text)).replace("じゃありません", "です").replace("＿", "、").replace("★", "、")
-    known = known | {k[:-1] for k in known if k.endswith("に")}
+    text = CLOCK.sub("一", plain(text)).replace("じゃありません", "です").replace("いけません", "です").replace("降り", "降る").replace("＿", "、").replace("★", "、")
+    known = known | {k[:-1] for k in known if k.endswith("に")} | {k[1:] for k in known if k.startswith("お") and len(k) > 2}   # お菓子 会被拆成 お＋菓子
     if "いい" in known: known |= {"よい", "良い"}   # いい 变化时用 よ
     for t in tokens(text):
         if t["pos"] in FREE_POS or t["pos_group1"] in FREE_GROUP: continue
