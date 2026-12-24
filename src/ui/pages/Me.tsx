@@ -47,6 +47,7 @@ export function Me() {
     </section>
     <Backup snap={snap} onSaved={() => set({ lastBackupAt: new Date().toISOString() })} replaceAll={replaceAll} />
     <ul className="list">
+      <li><a href="#/mic"><span className="grow">发音试验<br /><span className="small muted">看看手机能不能听懂你说的日语</span></span><Icon name="next" /></a></li>
       <li><a href="#/install"><span className="grow">加到主屏幕</span><Icon name="next" /></a></li>
       <li><a href="#/sources"><span className="grow">内容来源与授权</span><Icon name="next" /></a></li>
     </ul>

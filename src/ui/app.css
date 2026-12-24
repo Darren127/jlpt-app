@@ -152,3 +152,5 @@ rt.hide { visibility: hidden; }
 .seg label:has(:checked) { background: var(--main); color: var(--on-main); font-weight: 600; }
 .seg label:has(:focus-visible) { outline: 3px solid var(--main); outline-offset: -5px; }
 textarea { width: 100%; min-height: 88px; padding: var(--s3); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.trial { padding-block: var(--s4); align-items: flex-start; } .trial audio { width: 100%; }
+.trial-report { overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }

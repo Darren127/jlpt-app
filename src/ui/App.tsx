@@ -9,6 +9,7 @@ import { Courses, LessonPage, Mock } from './pages/Courses'
 import { KanaChart, KanaLesson, KanaQuiz, KanaTest } from './pages/KanaPages'
 import { Learn, LessonTest } from './pages/Learn'
 import { Me, Sources } from './pages/Me'
+import { MicTrial } from './pages/MicTrial'
 import { Review } from './pages/Review'
 import { Today } from './pages/Today'
 import { useStore } from './store'
@@ -44,7 +45,7 @@ export function App({ update }: { update?: ReactNode }) {
 
   const [tab, body] = ({
     courses: ['courses', <Courses c={c} />], 'kana-chart': ['courses', <KanaChart c={c} />], mock: ['mock', <Mock />],
-    me: ['me', <Me />], sources: ['me', <Sources />], install: ['me', <InstallGuide />],
+    me: ['me', <Me />], sources: ['me', <Sources />], install: ['me', <InstallGuide />], mic: ['me', <MicTrial />],
   } as Record<string, [string, ReactNode]>)[page] ?? ['today', <Today c={c} update={update} />]
   return <>{alert}<main className="page" key={page}>{body}</main><TabBar current={tab} /></>
 }
