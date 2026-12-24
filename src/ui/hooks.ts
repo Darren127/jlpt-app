@@ -61,5 +61,7 @@ export const go = (to: string) => { location.hash = `#/${to}` }
 export function addToday(log: DayLog[], add: Partial<Omit<DayLog, 'date'>>, now = new Date()): DayLog {
   const date = dayKey(now)
   const old = log.find(l => l.date === date) ?? { date, blocks: 0, reviews: 0 }
-  return { date, blocks: old.blocks + (add.blocks ?? 0), reviews: old.reviews + (add.reviews ?? 0), kana: (old.kana ?? 0) + (add.kana ?? 0) }
+  const row: DayLog = { ...old }
+  for (const k of ['blocks', 'reviews', 'kana', 'games', 'tests'] as const) if (add[k]) row[k] = (row[k] ?? 0) + add[k]
+  return row
 }

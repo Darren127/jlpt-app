@@ -2,7 +2,8 @@ import type { Example, Kana, LevelId, LevelPack, Question } from './types'
 
 /** 内容文件里不写音频路径：路径由编号决定，这里补上。 */
 const file = (name: string) => `audio/${name}.mp3`
-const ex = (id: string, n: number, e: Omit<Example, 'audio'>): Example => ({ ...e, audio: file(`${id}-ex${n}`) })
+type Chunks = Record<string, string[]>
+const ex = (id: string, n: number, e: Omit<Example, 'audio'>, chunks?: Chunks): Example => ({ ...e, audio: file(`${id}-ex${n}`), parts: chunks?.[`${id}-ex${n}`] })
 const question = (q: Question): Question => (q.script ? { ...q, audio: file(q.id) } : q)
 
 const PACKS: Partial<Record<LevelId, () => Promise<{ default: unknown }>>> = {
@@ -18,11 +19,11 @@ export async function loadKana(): Promise<Kana[]> {
 export async function loadLevel(level: LevelId): Promise<LevelPack | null> {
   const load = PACKS[level]
   if (!load) return null
-  const p = (await load()).default as LevelPack
+  const [p, chunks] = await Promise.all([load().then(m => m.default as LevelPack), import('../../content/chunks.json').then(m => m.default as Chunks)])
   return {
     ...p,
-    words: p.words.map(w => ({ ...w, audio: file(w.id), example: ex(w.id, 1, w.example) })),
-    grammar: p.grammar.map(g => ({ ...g, examples: g.examples.map((e, i) => ex(g.id, i + 1, e)) })),
+    words: p.words.map(w => ({ ...w, audio: file(w.id), example: ex(w.id, 1, w.example, chunks) })),
+    grammar: p.grammar.map(g => ({ ...g, examples: g.examples.map((e, i) => ex(g.id, i + 1, e, chunks)) })),
     lessons: p.lessons.map(l => ({
       ...l,
       practice: l.practice.map(question),

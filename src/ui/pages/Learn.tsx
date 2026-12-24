@@ -5,6 +5,7 @@ import { newCard } from '../../core/srs'
 import type { Patch } from '../../data/db'
 import { keepOffline, lessonAudio } from '../audio'
 import { AudioButton } from '../components/AudioButton'
+import { Daruma } from '../components/Daruma'
 import { ExampleRow, Notice, ReportButton, Study } from '../components/Bits'
 import { FuriganaContext, furiganaFor, Gloss, Ja, Mixed } from '../components/Ja'
 import { Quiz } from '../components/Quiz'
@@ -85,6 +86,8 @@ export function Learn({ c, id }: { c: Content; id: string }) {
   const [first] = useState(() => latest().lessons.find(s => s.lessonId === id)?.blocksDone ?? 0)
   // 练习一做完就记成学完，但画面要停在结果页，所以先记住现在的位置
   const [held, setHeld] = useState<{ block: number; at: number } | null>(null)
+  /** 刚学完一小段，后面还有：先停一下，可以闯关 */
+  const [rest, setRest] = useState(false)
   const block = held?.block ?? snap.lessons.find(s => s.lessonId === id)?.blocksDone ?? 0
   const key = `step-${id}-${block}`
   const at = held?.at ?? snap.sessions.find(s => s.key === key)?.index ?? 0
@@ -98,17 +101,23 @@ export function Learn({ c, id }: { c: Content; id: string }) {
   if (!lesson) return <Missing />
   const title = `第 ${lesson.no} 课：${lesson.title}`
   const end = first + allowed
+  const play = <a className="btn even" href={`#/game/${id}`}>闯关</a>, playMain = <a className="btn main" href={`#/game/${id}`}>闯关</a>
   if (block >= end) {
     const test = block === 4
     return (
       <Study title={title} foot={test
-        ? <a className="btn main" href={`#/test/${id}`}>做第 {lesson.no} 课测验</a>
-        : <button className="btn main" onClick={() => go('today')}>回到今天</button>}>
+        ? <>{play}<a className="btn main" href={`#/test/${id}`}>做第 {lesson.no} 课测验</a></>
+        : <><button className="btn even" onClick={() => go('today')}>回到今天</button>{block > 0 && playMain}</>}>
         <Notice kind="good"><p><strong>{allowed ? '今天的新内容学完了。' : test ? '这一课的内容学完了。' : '今天不上新课。'}</strong></p>
           <p>{test ? '做完测验，答对 80% 就解锁下一课。' : '明天先复习，再继续。'}</p></Notice>
       </Study>
     )
   }
+  if (rest && !held) return (
+    <Study title={title} foot={<><button className="btn even" onClick={() => setRest(false)}>继续</button>{playMain}</>}>
+      <div className="passed"><Daruma mood="happy" size={120} /><h2>这一段学完了。</h2><p>玩一局闯关，把刚学的词用一遍。大约 2 分钟。</p></div>
+    </Study>
+  )
   const steps = blockSteps(lesson, block, c)
   const step = steps[Math.min(at, steps.length - 1)]
 
@@ -117,6 +126,7 @@ export function Learn({ c, id }: { c: Content; id: string }) {
   /** 最后一步时，把这一小段标记为学完，并加入复习 */
   function forward(): Patch {
     if (at + 1 < steps.length) return moveTo(at + 1)
+    setRest(true)
     const s = latest(), now = new Date()
     const have = new Set(s.cards.map(x => x.id))
     const old = s.lessons.find(x => x.lessonId === id)

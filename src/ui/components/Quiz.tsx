@@ -3,6 +3,7 @@ import type { Question } from '../../content/types'
 import { score, SKIPPED } from '../../core/quiz'
 import { review } from '../../core/srs'
 import type { Patch, Session } from '../../data/db'
+import { addToday } from '../hooks'
 import { useStore } from '../store'
 import { AudioButton } from './AudioButton'
 import { Notice, ReportButton, Study } from './Bits'
@@ -83,7 +84,7 @@ export function Quiz(p: Props) {
     const extra = passed ? p.onPass(r.ratio) : p.onFail?.(r.ratio) ?? {}
     const again = !passed && p.retry !== 'fresh'
     save({
-      ...extra, stats: [...stats.values()], cards: [...cards, ...(extra.cards ?? [])],
+      ...extra, ...(p.pass > 0 && round === 0 && { log: [addToday(s.log, { tests: 1 }, now)] }), stats: [...stats.values()], cards: [...cards, ...(extra.cards ?? [])],
       ...(again ? { sessions: [session(r.wrongIds, [], round + 1)] } : { dropSessions: [...(extra.dropSessions ?? []), p.sessionKey] }),
     })
     setResult({ right: qs.length - r.wrongIds.length - all.filter(a => a === SKIPPED).length, total: all.filter(a => a !== SKIPPED).length, wrong: r.wrongIds, passed })

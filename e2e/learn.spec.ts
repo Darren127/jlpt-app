@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { answerAll, learnAll, spyAudio, tap } from './helpers'
+import { answerAll, learnAll, playRound, spyAudio, tap } from './helpers'
 
 test('from the kana test to lesson 1, next-day review, and lesson 2 unlocked', async ({ page }) => {
   const errors: string[] = []
@@ -17,10 +17,15 @@ test('from the kana test to lesson 1, next-day review, and lesson 2 unlocked', a
   await learnAll(page)
   await tap(page, page.getByRole('button', { name: '回到今天' }))
   await expect(page.getByText('今天的学习完成了。')).toBeVisible()
+  await page.getByRole('link', { name: '再来一局闯关' }).click()
+  await playRound(page)
+  await tap(page, page.getByRole('button', { name: '回到今天' }))
+  await expect(page.getByRole('heading', { name: '连续学了 1 天' })).toBeVisible()
 
   await page.clock.setFixedTime(new Date('2026-12-24T07:00:00'))
   await page.reload()
   await expect(page.getByText(/复习 10 个/)).toBeVisible()
+  await expect(page.getByRole('heading', { name: '连续学了 1 天' })).toBeVisible()
   await page.getByRole('link', { name: '开始今天的学习' }).click()
   for (let i = 0; i < 10; i++) {
     await tap(page, page.getByRole('button', { name: '看答案' }))

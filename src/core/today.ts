@@ -2,7 +2,7 @@ import { DAILY_REVIEWS, dueCards, dueCount, type Card } from './srs'
 
 export interface LessonState { lessonId: string; blocksDone: 0 | 1 | 2 | 3 | 4; bestScore: number | null; passed: boolean }
 /** date 是当地日期 YYYY-MM-DD */
-export interface DayLog { date: string; blocks: number; reviews: number; /** 五十音课数，和 N5 的新词分开算 */ kana?: number }
+export interface DayLog { date: string; blocks: number; reviews: number; /** 五十音课数，和 N5 的新词分开算 */ kana?: number; /** 闯关的局数 */ games?: number; /** 做完的正式测验 */ tests?: number }
 export type Minutes = 10 | 15 | 30
 
 export const KANA_LESSONS = 10
@@ -27,7 +27,7 @@ export function dayKey(d: Date): string {
 }
 
 /** 今天的记录。换时区或日期倒退一天时，明天日期的记录也算今天，避免重复发新词。 */
-function todayLog(log: DayLog[], now: Date): Required<DayLog> {
+function todayLog(log: DayLog[], now: Date): Required<Pick<DayLog, 'date' | 'blocks' | 'reviews' | 'kana'>> {
   const today = dayKey(now)
   const tomorrow = dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1))
   const rows = log.filter(l => l.date === today || l.date === tomorrow)

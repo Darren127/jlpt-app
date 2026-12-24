@@ -96,6 +96,42 @@ rt.hide { visibility: hidden; }
 .cells > span { aspect-ratio: 1; display: grid; place-items: center; border: 2px solid var(--line); background: var(--surface); font-size: min(80px, calc(72cqw / var(--n))); line-height: 1; font-weight: 500; }
 .cells > span + span { border-left: 0; }
 
+.week { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.week > li { height: 52px; color: var(--muted); } .week > li.now { background: var(--now); color: var(--ink); font-weight: 700; } .week > li.done { color: var(--ink); }
+.week .hana { position: absolute; inset: 0; }
+
+/* 达摩 */
+.daruma { flex: none; overflow: visible; }
+.daruma .body { fill: #D6382C; } .daruma .skin { fill: #FBFDFC; }
+.daruma .ink { fill: none; stroke: #16332A; stroke-linecap: round; stroke-linejoin: round; } .daruma .full { fill: #16332A; }
+.daruma .gold { fill: none; stroke: #FFD766; stroke-width: 5.5; stroke-linecap: round; }
+.daruma.happy, .daruma.party, .daruma.cheer { transform-origin: 50% 100%; animation: rock .5s ease-out; }
+.daruma.party { animation: hop .45s ease-out 2; }
+@keyframes rock { 30% { transform: rotate(-9deg); } 65% { transform: rotate(6deg); } }
+@keyframes hop { 45% { transform: translateY(-14%) rotate(-5deg); } }
+
+/* 闯关 */
+.match { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); } .match > .stack { display: grid; grid-auto-rows: 1fr; }
+.match .choice { min-height: 64px; padding: var(--s1) var(--s3); line-height: 1.6; overflow-wrap: anywhere; } .match .choice > span { min-width: 0; }
+.choice[aria-pressed=true] { border-color: var(--main); background: var(--now); }
+.choice.wrong { animation: shake .3s; }
+@keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+.slots, .bank { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.slots { min-height: 72px; padding: var(--s2) 0; align-items: center; border-block: var(--rule); }
+.tile { border-radius: var(--radius); font-size: 20px; line-height: 1.8; min-width: 52px; min-height: 54px; } .tile:disabled { opacity: 1; }
+.tile.gone { visibility: hidden; }
+.coach { align-items: flex-end; }
+
+/* 关卡路线 */
+.path > li { position: relative; padding-left: var(--x); min-height: 92px; }
+.path a, .path .item { position: relative; display: flex; align-items: center; gap: var(--s3); min-height: 72px; color: inherit; text-decoration: none; border-radius: 36px var(--radius) var(--radius) 36px; }
+.path .now > a { background: var(--now); padding-right: var(--s2); }
+.stop { position: relative; display: grid; place-items: center; width: 72px; height: 72px; flex: none; border: 2px solid var(--line); border-radius: 50%; background: var(--surface); font: 700 24px/1 var(--font-ja); }
+.stop .hana { position: absolute; inset: 0; } .path .now .stop { border: 3px solid var(--act); } .path .locked .stop { border-style: dashed; color: var(--muted); }
+.path .done .stop { border-color: transparent; }
+.road { position: absolute; left: calc(var(--x) + 36px); top: 36px; width: 56px; height: 100%; overflow: visible; fill: none; stroke: var(--line); stroke-width: 6; stroke-linecap: round; } .road.back { transform: translateX(-100%) scaleX(-1); }
+.fold > summary { display: flex; align-items: center; justify-content: space-between; min-height: var(--tap); cursor: pointer; border-block: var(--rule); } .fold[open] > summary { margin-bottom: var(--s4); }
+
 .study { padding-bottom: calc(var(--s5) + env(safe-area-inset-bottom)); }
 .study-top { display: flex; align-items: center; gap: var(--s2); padding: calc(var(--s4) + env(safe-area-inset-top)) var(--s3) var(--s4) var(--s1); }
 .study-top h1 { font-size: 17px; outline: none; }
@@ -130,7 +166,7 @@ rt.hide { visibility: hidden; }
 .trace .squares { width: min(300px, 100%); } .trace .squares > span { aspect-ratio: var(--n); }
 .trace-tools { flex-wrap: wrap; justify-content: center; gap: var(--s2); }
 @keyframes draw { to { stroke-dashoffset: 0; } }
-@media (prefers-reduced-motion: reduce) { .grid-box path, .stamp .hana path { animation: none; stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .daruma, .choice.wrong { animation: none !important; } .grid-box path, .stamp .hana path { animation: none; stroke-dashoffset: 0; } }
 
 .choices { display: grid; gap: var(--s3); }
 .choices.short { grid-template-columns: 1fr 1fr; }

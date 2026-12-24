@@ -6,6 +6,7 @@ import { TabBar } from './components/TabBar'
 import { useContent, useRoute } from './hooks'
 import { InstallGuide } from './InstallGuide'
 import { Courses, LessonPage, Mock } from './pages/Courses'
+import { Game } from './pages/Game'
 import { KanaChart, KanaLesson, KanaQuiz, KanaTest } from './pages/KanaPages'
 import { Learn, LessonTest } from './pages/Learn'
 import { Me, Sources } from './pages/Me'
@@ -39,6 +40,7 @@ export function App({ update }: { update?: ReactNode }) {
   const full = {
     review: () => <Review c={c} />, learn: () => <Learn key={arg} c={c} id={arg} />, test: () => <LessonTest key={arg} c={c} id={arg} />,
     kana: () => <KanaLesson key={arg} c={c} no={+arg} />, 'kana-quiz': () => <KanaQuiz key={arg} c={c} no={+arg} />, 'kana-test': () => <KanaTest c={c} />,
+    game: () => <Game key={arg} c={c} lessonId={arg || undefined} />,
     lesson: () => <LessonPage key={arg} c={c} id={arg} />,
   }[page]
   if (full) return <>{alert}{full()}</>

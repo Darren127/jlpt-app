@@ -6,7 +6,7 @@ export type JaText = string
 /** 还没学过的词的临时注释：写法 → 中文 */
 export type Gloss = Record<string, string>
 
-export interface Example { ja: JaText; zh: string; audio: string; gloss?: Gloss }
+export interface Example { ja: JaText; zh: string; audio: string; gloss?: Gloss; /** 切成小块，给「排成句子」用 */ parts?: JaText[] }
 
 /** special：促音、长音符号，单独没有发音，不出单字题 */
 export interface Kana {

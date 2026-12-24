@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 import kana from '../content/kana.json' with { type: 'json' }
+import chunks from '../content/chunks.json' with { type: 'json' }
 import n5 from '../content/n5.json' with { type: 'json' }
 
 const bare = (s: string) => s.replace(/\{([^|]+)\|[^}]+\}/g, '$1')
@@ -53,5 +54,39 @@ export async function learnAll(page: Page) {
     if (await end.isVisible()) return
     if (await quiz.isVisible()) await answerAll(page)
     else await tap(page, more)
+  }
+}
+
+/** 玩完一局闯关，全部答对。只用于 N5 的词。 */
+export async function playRound(page: Page) {
+  const text = (l: Locator) => l.evaluateAll(els => els.map(e => { const c = e.cloneNode(true) as Element; c.querySelectorAll('rt').forEach(r => r.remove()); return c.textContent! }))
+  const heard = () => page.evaluate(() => (window as any).lastAudio.match(/audio\/(.+)\.mp3/)[1] as string)
+  for (;;) {
+    const title = page.locator('.game h2')
+    await expect(title.or(page.getByText('过关了。')).first()).toBeVisible()
+    if (await page.getByText('过关了。').isVisible()) return
+    const kind = await title.textContent()
+    if (kind === '配对') {
+      const [ja, zh] = [page.locator('.match > .stack').nth(0).getByRole('button'), page.locator('.match > .stack').nth(1).getByRole('button')]
+      const [left, right] = [await text(ja), await text(zh)]
+      for (const [i, w] of left.entries()) {
+        await ja.nth(i).click()
+        await zh.nth(right.indexOf(n5.words.find(x => x.surface === w)!.meaning)).click()
+      }
+    } else if (kind === '听到的是什么意思？') {
+      const id = await heard()
+      await page.getByRole('button', { name: `：${n5.words.find(w => w.id === id)!.meaning}` }).first().click()
+    } else {
+      const id = await heard()
+      const word = n5.words.find(w => w.id === id)
+      const parts = word ? word.reading.match(/[ぁ-ヴー][ゃゅょァィゥェォャュョヮ]?/g)! : (chunks as Record<string, string[]>)[id].map(p => bare(p).replace(/[、。]$/, ''))
+      for (const p of parts) {
+        const bank = page.locator('.bank button')
+        await bank.nth((await text(bank)).indexOf(p)).click()
+      }
+      await page.getByRole('button', { name: '检查' }).click()
+    }
+    await expect(page.getByText(/^(答对了|连对)/)).toBeVisible()
+    await tap(page, page.getByRole('button', { name: /^(下一题|看结果)$/ }))
   }
 }

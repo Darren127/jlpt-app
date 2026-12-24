@@ -4,10 +4,12 @@ import { BLOCKS, planToday } from '../../core/today'
 import { Notice, Progress } from '../components/Bits'
 import { Hana } from '../components/Hana'
 import { Mixed } from '../components/Ja'
+import { StreakStrip } from '../components/StreakStrip'
 import { InstallHint } from '../InstallGuide'
 import { useDay, type Content } from '../hooks'
 import { KANA_LESSON_INFO, KANA_MARK } from '../kanaLessons'
 import { useStore } from '../store'
+import { canPlay, n5Done } from './Game'
 
 /** N5 全部课程完成后的规模（设计文档第 4 节） */
 const N5 = { vocab: 800, grammar: 80, reading: 25, listening: 25 }
@@ -69,6 +71,9 @@ export function Today({ c, update }: { c: Content; update?: ReactNode }) {
       <p><strong>今天的学习完成了。</strong></p>
       <p>{plan.lessonId === null ? '现有的课都学完了。继续每天复习，后面的课做好后会出现在这里。' : '明天继续。睡一觉再复习，记得更牢。'}</p>
     </Notice>}
+    {!fresh && <StreakStrip now={now} done={n5Done(c, snap)}>
+      {canPlay(c, snap) && <a className="btn green" href="#/game">{first ? '玩一局闯关' : '再来一局闯关'}</a>}
+    </StreakStrip>}
     {backupDue(snap.settings, now) && snap.cards.length > 0 && <Notice kind="warn">
       <p>已经超过 7 天没有备份。学习记录只存在这台设备里，建议备份一份。</p><a className="btn" href="#/me">去备份</a>
     </Notice>}

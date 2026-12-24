@@ -40,13 +40,13 @@ function SpeedButton() {
 }
 
 /** 学习、复习、测验共用的全屏框架：顶部可退出并显示进度，底部是主要按钮 */
-export function Study({ title, at, of, back = 'today', foot, children }: { title: string; at?: number; of?: number; back?: string; foot?: ReactNode; children: ReactNode }) {
+export function Study({ title, at, of, back = 'today', exit = '退出，进度会保留', foot, children }: { title: string; exit?: string; at?: number; of?: number; back?: string; foot?: ReactNode; children: ReactNode }) {
   const h = useRef<HTMLHeadingElement>(null)
   useEffect(() => { h.current?.focus({ preventScroll: true }) }, [title])
   return (
     <main className="page study">
       <div className="study-top">
-        <button className="btn plain" aria-label="退出，进度会保留" onClick={() => go(back)}><Icon name="cross" /></button>
+        <button className="btn plain" aria-label={exit} onClick={() => go(back)}><Icon name="cross" /></button>
         <div className="grow stack">
           <h1 ref={h} tabIndex={-1}>{title}</h1>
           {of ? <Progress value={at ?? 0} max={of} label="进度" /> : null}

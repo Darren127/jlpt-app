@@ -13,6 +13,7 @@ npm run build && npm run e2e    # 浏览器里走完整流程
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r scripts/requirements.txt
 .venv/bin/python scripts/make_audio.py && .venv/bin/python scripts/make_strokes.py
+.venv/bin/python scripts/make_chunks.py && .venv/bin/python scripts/make_font.py
 .venv/bin/python scripts/check_content.py
 ```
 

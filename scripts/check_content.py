@@ -1,5 +1,6 @@
 """检查课程内容。用法：python scripts/check_content.py"""
 import importlib.util, json, pathlib, re, sqlite3, sys
+from make_chunks import sentences
 from ja import KANJI, RUBY, kana, norm, plain, sayable, tokens
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -115,5 +116,7 @@ def check(kana_items, pack, audio_dir):
 if __name__ == "__main__":
     load = lambda n: json.loads((ROOT / "content" / n).read_text("utf-8"))
     errs = check(load("kana.json"), load("n5.json"), ROOT / "public" / "audio")
+    chunks = load("chunks.json")
+    errs += [f"{i}: 例句没有切块或已过期，请运行 make_chunks.py" for i, t in sentences(load("n5.json")) if "".join(chunks.get(i, [])) != t]
     print("\n".join(errs)); print(f"{len(errs)} errors")
     sys.exit(bool(errs))
