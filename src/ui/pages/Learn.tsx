@@ -8,12 +8,13 @@ import { AudioButton } from '../components/AudioButton'
 import { Daruma } from '../components/Daruma'
 import { ExampleRow, Notice, ReportButton, Study } from '../components/Bits'
 import { FuriganaContext, furiganaFor, Gloss, Ja, Mixed } from '../components/Ja'
+import { StampProgress, WordPic } from '../components/Scenes'
 import { Quiz } from '../components/Quiz'
 import { Squares } from '../components/Hana'
 import { StrokeOrder } from '../components/StrokeOrder'
 import { addToday, go, type Content } from '../hooks'
 import { useStore } from '../store'
-import { currentPlan } from './Today'
+import { currentPlan, usePassed } from './Trip'
 
 export function WordBody({ w }: { w: Word }) {
   return (
@@ -21,6 +22,7 @@ export function WordBody({ w }: { w: Word }) {
       <div className="face" style={{ paddingBlock: 0 }}>
         {w.reading !== w.surface && <p lang="ja" style={{ fontSize: 'var(--t-title)' }}>{w.reading}</p>}
         <h2>{w.meaning}</h2>
+        <WordPic id={w.id} />
         {w.masu && <p className="muted">ます形：<span lang="ja">{w.masu}</span></p>}
       </div>
       {w.trap && <Notice kind="warn"><p><span className="tag warn">陷阱</span></p><p><Mixed text={w.trap} /></p></Notice>}
@@ -107,7 +109,7 @@ export function Learn({ c, id }: { c: Content; id: string }) {
     return (
       <Study title={title} foot={test
         ? <>{play}<a className="btn main" href={`#/test/${id}`}>做第 {lesson.no} 课测验</a></>
-        : <><button className="btn even" onClick={() => go('today')}>回到今天</button>{block > 0 && playMain}</>}>
+        : <><button className="btn even" onClick={() => go('today')}>回到地图</button>{block > 0 && playMain}</>}>
         <Notice kind="good"><p><strong>{allowed ? '今天的新内容学完了。' : test ? '这一课的内容学完了。' : '今天不上新课。'}</strong></p>
           <p>{test ? '做完测验，答对 80% 就解锁下一课。' : '明天先复习，再继续。'}</p></Notice>
       </Study>
@@ -163,10 +165,11 @@ function PracticeQuiz(p: { sessionKey: string; title: string; questions: Lesson[
 
 export function LessonTest({ c, id }: { c: Content; id: string }) {
   const { snap, latest } = useStore()
+  const passed = usePassed()
   const lesson = c.pack.lessons.find(l => l.id === id)
   const state = snap.lessons.find(s => s.lessonId === id)
   if (!lesson) return <Missing />
-  if (state?.blocksDone !== 4) return <Study title={`第 ${lesson.no} 课测验`} foot={<button className="btn main" onClick={() => go('today')}>回到今天</button>}><Notice><p>先学完这一课，再来做测验。</p></Notice></Study>
+  if (state?.blocksDone !== 4) return <Study title={`第 ${lesson.no} 课测验`} foot={<button className="btn main" onClick={() => go('today')}>回到地图</button>}><Notice><p>先学完这一课，再来做测验。</p></Notice></Study>
   // 重做错题那几轮的分数不算成绩
   const firstRound = () => !latest().sessions.find(x => x.key === `test-${id}`)?.index
   const keep = (passed: boolean) => (ratio: number): Patch => {
@@ -174,12 +177,12 @@ export function LessonTest({ c, id }: { c: Content; id: string }) {
     return { lessons: [{ ...s, passed: s.passed || passed, bestScore: firstRound() ? Math.max(s.bestScore ?? 0, ratio) : s.bestScore }] }
   }
   return <FuriganaContext value={furiganaFor(snap.settings.furigana, lesson.no)}>
-    <Quiz sessionKey={`test-${id}`} title={`第 ${lesson.no} 课测验`} questions={lesson.test} pass={PASS_LESSON} stamp={`${lesson.no}`} onPass={keep(true)}
+    <Quiz sessionKey={`test-${id}`} title={`第 ${lesson.no} 课测验`} questions={lesson.test} pass={PASS_LESSON} stamp={`${lesson.no}`} reward={<StampProgress lessonId={id} passed={passed} />} onPass={keep(true)}
       onFail={keep(false)}
-      onDone={() => go('today')} doneLabel="回到今天" />
+      onDone={() => go('today')} doneLabel="回到地图" />
   </FuriganaContext>
 }
 
 export function Missing() {
-  return <Study title="找不到这一页" foot={<button className="btn main" onClick={() => go('today')}>回到今天</button>}><p>这个链接对应的内容不存在，或者还没有做好。</p></Study>
+  return <Study title="找不到这一页" foot={<button className="btn main" onClick={() => go('today')}>回到地图</button>}><p>这个链接对应的内容不存在，或者还没有做好。</p></Study>
 }

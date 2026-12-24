@@ -7,6 +7,8 @@ export interface Settings {
   minutes: Minutes; furigana: 'auto' | 'always' | 'tap'; kanaPassed: boolean
   /** 语速。旧记录里没有这一项，当作正常。 */
   speed?: 'normal' | 'slow'
+  /** 音效。没有这一项就是开着。 */
+  sound?: boolean
   firstUseAt: string; lastBackupAt: string | null
 }
 /** 做到一半的测验。五十音的题目是随机出的，所以连题目一起存。 */

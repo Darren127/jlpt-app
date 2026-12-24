@@ -21,13 +21,13 @@ test('the home page notices a new day when the app comes back', async () => {
   await openApp('#/today', { settings: settings(), log: [{ date: '2026-12-23', blocks: 2, reviews: 0 }], cards: [newCard('n5-w001', new Date())] })
   expect(await screen.findByText('今天的学习完成了。')).toBeVisible()
   vi.setSystemTime(new Date(2026, 11, 24, 8, 0))
-  expect(screen.queryByText('新学 8 个词')).toBeNull()
+  expect(screen.queryByText('复习 1 个')).toBeNull()
   // 机器慢时，监听可能比画面晚一点装好，所以重复发信号
   await waitFor(() => {
     act(() => { document.dispatchEvent(new Event('visibilitychange')) })
-    expect(screen.getByText('新学 8 个词')).toBeVisible()
+    expect(screen.getByText('复习 1 个')).toBeVisible()
   })
-  expect(screen.getByText(/^复习/)).toBeVisible()
+  expect(screen.getByText(/^然后：/)).toHaveTextContent('第 1 课：自我介绍')
 })
 test('a double tap on 看答案 does not rate the card', async () => {
   tapGuard.ms = 300

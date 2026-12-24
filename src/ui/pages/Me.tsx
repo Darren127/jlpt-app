@@ -20,7 +20,7 @@ export function Me() {
   const { snap, latest, save, replaceAll } = useStore()
   const { settings } = snap
   const set = (s: Partial<Settings>) => save({ settings: { ...latest().settings, ...s } })
-  const days = snap.log.filter(l => l.blocks || l.reviews || l.kana).length
+  const days = snap.log.filter(l => l.blocks || l.reviews || l.kana || l.games || l.tests).length
   const mastered = snap.cards.filter(c => c.id.includes('-w') && c.stability >= MASTERED_DAYS).length
   const weakest = snap.stats.filter(s => s.total >= 5 && s.right < s.total).sort((a, b) => a.right / a.total - b.right / b.total)[0]
   return <>
@@ -39,6 +39,10 @@ export function Me() {
       <h2>语速</h2>
       <Segmented name="speed" legend="语速" value={settings.speed ?? 'normal'} onChange={speed => set({ speed })} options={[['normal', '正常'], ['slow', '慢速']]} />
       <p className="small muted">学习时也可以点右上角切换。</p>
+    </section>
+    <section className="stack">
+      <h2>音效</h2>
+      <Segmented name="sound" legend="音效" value={settings.sound === false ? 'off' : 'on'} onChange={v => set({ sound: v === 'on' })} options={[['on', '开'], ['off', '关']]} />
     </section>
     <section className="stack">
       <h2>汉字上的假名</h2>

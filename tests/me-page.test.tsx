@@ -33,6 +33,6 @@ test('30 minutes a day gives the whole lesson', async () => {
   const { store } = await openApp('#/me', { settings: settings() })
   await userEvent.click(await screen.findByRole('radio', { name: '30 分钟' }))
   await waitFor(async () => expect((await store.snapshot(now)).settings.minutes).toBe(30))
-  await userEvent.click(within(screen.getByRole('navigation')).getByRole('link', { name: '今天' }))
+  await userEvent.click(within(screen.getByRole('navigation')).getByRole('link', { name: '旅行' }))
   expect(await screen.findByText('新学 16 个词')).toBeVisible()
 })

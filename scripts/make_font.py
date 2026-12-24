@@ -25,6 +25,8 @@ def japanese_chars():
     for f in ("kana.json", "n5.json"):
         for k, s in strings(json.loads((ROOT / "content" / f).read_text("utf-8"))):
             if k in JA_KEYS: out |= {c for c in s if "぀" <= c <= "ヿ" or "一" <= c <= "鿿" or c == "々"}
+    # 地图上的站名
+    out |= {c for c in (ROOT / "src" / "core" / "trip.ts").read_text("utf-8") if "一" <= c <= "鿿"}
     return {c for c in out if in_japan(c)}
 
 def main():

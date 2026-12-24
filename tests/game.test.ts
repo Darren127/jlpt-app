@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { loadKana, loadLevel } from '../src/content/load'
 import { answerGame, clash, kanaRound, morae, startGame, wordRound, type GameItem } from '../src/core/game'
+import { PIC_GROUPS } from '../src/ui/art/pics'
 import { plain } from '../src/core/furigana'
 
 const pack = (await loadLevel('n5'))!, kana = await loadKana()
@@ -84,4 +85,19 @@ test('a wrong answer comes back at the end until it is right', () => {
 test('a question whose recording does not play is skipped, not wrong', () => {
   const g = answerGame(answerGame(startGame(wordRound(words(16), [], pack.words, [], seeded(3))), true), 'skip')
   expect(g).toMatchObject({ solved: 2, combo: 1, missed: [] })
+})
+test('picture questions: four different things, never two that look alike', () => {
+  const learned = words(120)
+  let seen = 0
+  for (const s of seeds) for (const q of wordRound(learned, [], pack.words, [], seeded(s), PIC_GROUPS)) {
+    checkItem(q)
+    if (q.kind !== 'listen' || !q.pics) continue
+    seen++
+    expect(new Set(q.pics.map(id => PIC_GROUPS[id])).size).toBe(4)
+    expect(q.choices).toEqual(q.pics.map(id => pack.words.find(w => w.id === id)!.meaning))
+  }
+  expect(seen).toBeGreaterThan(seeds.length)
+})
+test('every picture belongs to a word in the course', () => {
+  for (const id of Object.keys(PIC_GROUPS)) expect(pack.words.some(w => w.id === id)).toBe(true)
 })

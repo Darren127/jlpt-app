@@ -5,20 +5,22 @@ import { Notice } from './components/Bits'
 import { TabBar } from './components/TabBar'
 import { useContent, useRoute } from './hooks'
 import { InstallGuide } from './InstallGuide'
-import { Courses, LessonPage, Mock } from './pages/Courses'
+import { LessonPage, Mock } from './pages/Courses'
 import { Game } from './pages/Game'
 import { KanaChart, KanaLesson, KanaQuiz, KanaTest } from './pages/KanaPages'
 import { Learn, LessonTest } from './pages/Learn'
 import { Me, Sources } from './pages/Me'
 import { MicTrial } from './pages/MicTrial'
 import { Review } from './pages/Review'
-import { Today } from './pages/Today'
+import { Album, Practice, Trip } from './pages/Trip'
+import { setSound } from './sfx'
 import { useStore } from './store'
 
 export function App({ update }: { update?: ReactNode }) {
   const c = useContent()
   const { broken, latest, snap } = useStore()
   setSpeed(snap.settings.speed) // 要在按钮自动播放之前生效，所以不放进 effect
+  setSound(snap.settings.sound)
   const [page = 'today', arg = ''] = useRoute()
   useEffect(() => {
     void navigator.storage?.persist?.() // 请浏览器不要自动清掉学习记录
@@ -46,8 +48,8 @@ export function App({ update }: { update?: ReactNode }) {
   if (full) return <>{alert}{full()}</>
 
   const [tab, body] = ({
-    courses: ['courses', <Courses c={c} />], 'kana-chart': ['courses', <KanaChart c={c} />], mock: ['mock', <Mock />],
+    album: ['album', <Album c={c} />], practice: ['practice', <Practice c={c} />], 'kana-chart': ['practice', <KanaChart c={c} />], mock: ['practice', <Mock />],
     me: ['me', <Me />], sources: ['me', <Sources />], install: ['me', <InstallGuide />], mic: ['me', <MicTrial />],
-  } as Record<string, [string, ReactNode]>)[page] ?? ['today', <Today c={c} update={update} />]
-  return <>{alert}<main className="page" key={page}>{body}</main><TabBar current={tab} /></>
+  } as Record<string, [string, ReactNode]>)[page] ?? ['today', <Trip key={arg} c={c} no={+arg || undefined} update={update} />]
+  return <>{alert}<main className={tab === 'today' ? 'page trip' : 'page'} key={page}>{body}</main><TabBar current={tab} /></>
 }

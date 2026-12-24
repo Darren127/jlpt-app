@@ -6,7 +6,7 @@ import { Squares } from '../components/Hana'
 import { Ja, Mixed } from '../components/Ja'
 import { addToday, go, type Content } from '../hooks'
 import { useStore } from '../store'
-import { currentPlan } from './Today'
+import { currentPlan } from './Trip'
 import { KanjiReadings, WordBody } from './Learn'
 
 function Front({ id, c }: { id: string; c: Content }) {
@@ -58,7 +58,7 @@ export function Review({ c }: { c: Content }) {
   }
 
   if (!id) return (
-    <Study title="复习" foot={<button className="btn main" onClick={() => go('today')}>回到今天</button>}>
+    <Study title="复习" foot={<button className="btn main" onClick={() => go('today')}>回到地图</button>}>
       <Notice kind="good"><p><strong>复习完成</strong></p><p>{ids.length ? `今天复习了 ${ids.length} 个。` : '现在没有要复习的内容。'}</p></Notice>
     </Study>
   )

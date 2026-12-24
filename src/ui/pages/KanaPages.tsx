@@ -7,11 +7,13 @@ import { Notice, Study } from '../components/Bits'
 import { Segmented } from '../components/Segmented'
 import { Quiz } from '../components/Quiz'
 import { Mixed } from '../components/Ja'
+import { StampProgress } from '../components/Scenes'
 import { StrokeOrder } from '../components/StrokeOrder'
 import { addToday, go, type Content } from '../hooks'
 import { KANA_LESSON_INFO, KANA_MARK } from '../kanaLessons'
 import { useStore } from '../store'
 import { Missing } from './Learn'
+import { usePassed } from './Trip'
 
 export function KanaLesson({ c, no }: { c: Content; no: number }) {
   const { snap, latest, save } = useStore()
@@ -60,14 +62,15 @@ export function KanaLesson({ c, no }: { c: Content; no: number }) {
 
 export function KanaQuiz({ c, no }: { c: Content; no: number }) {
   const { snap, latest } = useStore()
+  const passed = usePassed()
   const id = `kana-${no}`
   const [questions] = useState(() => kanaQuestions(c.kana.filter(k => k.lesson === no), c.kana.filter(k => k.lesson <= no)))
   const state = snap.lessons.find(s => s.lessonId === id)
   if (!KANA_LESSON_INFO[no - 1]) return <Missing />
   if (state?.blocksDone !== 4) return <Study title={`五十音第 ${no} 课测验`} foot={<a className="btn main" href={`#/kana/${no}`}>先学这一课</a>}><Notice><p>学完这一课再来做测验。</p></Notice></Study>
-  return <Quiz sessionKey={`quiz-${id}`} title={`五十音第 ${no} 课测验`} questions={questions} keepQuestions pass={PASS_LESSON} stamp={KANA_MARK[no - 1]}
+  return <Quiz sessionKey={`quiz-${id}`} title={`五十音第 ${no} 课测验`} questions={questions} keepQuestions pass={PASS_LESSON} stamp={KANA_MARK[no - 1]} reward={<StampProgress lessonId={id} passed={passed} />}
     onPass={ratio => { const s = latest().lessons.find(x => x.lessonId === id)!; return { lessons: [{ ...s, passed: true, bestScore: Math.max(s.bestScore ?? 0, ratio) }] } }}
-    onDone={() => go('today')} doneLabel="回到今天" />
+    onDone={() => go('today')} doneLabel="回到地图" />
 }
 
 /** 毕业测验：平假名、片假名各 20 题。已经会的人可以直接考。 */

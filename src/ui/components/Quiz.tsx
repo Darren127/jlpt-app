@@ -7,7 +7,9 @@ import { addToday } from '../hooks'
 import { useStore } from '../store'
 import { AudioButton } from './AudioButton'
 import { Notice, ReportButton, Study } from './Bits'
-import { Squares, Stamp } from './Hana'
+import { Squares } from './Hana'
+import { Arrival } from './Scenes'
+import { sfx } from '../sfx'
 import { Icon } from './Icon'
 import { Gloss, Ja, Mixed } from './Ja'
 
@@ -36,6 +38,8 @@ interface Props {
   /** 题目上方的文章或对话。对话放不出来时调用 onFail，就能跳过题目。 */
   header?: (onFail: () => void) => ReactNode
   after?: ReactNode
+  /** 通过时显示的收获 */
+  reward?: ReactNode
   /** 通过时要一起写入的内容 */
   onPass: (ratio: number) => Patch
   onFail?: (ratio: number) => Patch
@@ -87,6 +91,7 @@ export function Quiz(p: Props) {
       ...extra, ...(p.pass > 0 && round === 0 && { log: [addToday(s.log, { tests: 1 }, now)] }), stats: [...stats.values()], cards: [...cards, ...(extra.cards ?? [])],
       ...(again ? { sessions: [session(r.wrongIds, [], round + 1)] } : { dropSessions: [...(extra.dropSessions ?? []), p.sessionKey] }),
     })
+    if (passed && p.pass > 0) sfx('win')
     setResult({ right: qs.length - r.wrongIds.length - all.filter(a => a === SKIPPED).length, total: all.filter(a => a !== SKIPPED).length, wrong: r.wrongIds, passed })
   }
 
@@ -99,6 +104,7 @@ export function Quiz(p: Props) {
     if (busy.current) return // 连点只算一次
     busy.current = true
     setPicked(i)
+    sfx(i === qs[answers.length].answer ? 'right' : 'wrong')
     save({ sessions: [session(ids, [...answers, i], round)] })
   }
   function skip() {
@@ -123,8 +129,9 @@ export function Quiz(p: Props) {
       <Study title={p.title} foot={result.passed
         ? <button className="btn main" onClick={p.onDone}>{p.doneLabel}</button>
         : <button className="btn main" onClick={redo}>{p.retry === 'fresh' ? '换一批题再考' : `重做错的 ${result.wrong.length} 题`}</button>}>
-        {p.pass > 0 && result.passed && <div className="passed"><Stamp>{p.stamp ?? '合'}</Stamp><p lang="ja" className="praise">よくできました</p><p>通过了。</p></div>}
+        {p.pass > 0 && result.passed && <div className="passed"><Arrival stamp={p.stamp ?? '合'} /><p lang="ja" className="praise">よくできました</p><p>通过了。</p></div>}
         <h2 className={p.pass > 0 && result.passed ? 'center' : undefined}>答对 {result.right} 题，共 {result.total} 题</h2>
+        {p.pass > 0 && result.passed && p.reward}
         {p.pass > 0 && !result.passed && (
           <Notice kind="warn"><p>{p.retry === 'fresh' ? `要答对 ${Math.round(p.pass * 100)}% 才通过。` : '还差一点。把错的题重做一遍，全部答对就通过。'}</p></Notice>)}
         {result.wrong.length > 0 && <section className="stack">

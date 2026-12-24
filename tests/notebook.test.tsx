@@ -13,20 +13,14 @@ const draw = (el: Element) => {
   fireEvent.pointerUp(el, { pointerId: 1 })
 }
 
-test('the home page marks finished kana lessons with a flower and shows where you are', async () => {
+test('kana lessons are walked in two villages before the trip', async () => {
   await openApp('#/today', { settings: settings({ kanaPassed: false }), lessons: [passed('kana-1'), passed('kana-2')] })
-  expect(await screen.findByRole('heading', { level: 1, name: '五十音 第 3 课' })).toBeVisible()
-  const cells = within(screen.getByRole('list', { name: '五十音的进度' })).getAllByRole('listitem')
-  expect(cells).toHaveLength(10)
-  expect(cells.map(c => c.getAttribute('aria-label'))).toEqual(expect.arrayContaining(['第 1 课，已通过', '第 3 课，正在学', '第 4 课，未解锁']))
-  expect(cells[1].querySelector('.hana')).not.toBeNull()
-  expect(cells[2].querySelector('.hana')).toBeNull()
-})
-test('the home page shows N5 lessons after kana', async () => {
-  await openApp('#/today', { settings: settings(), lessons: [passed('n5-l01')] })
-  expect(await screen.findByRole('heading', { level: 1, name: 'N5 第 2 课' })).toBeVisible()
-  expect(within(screen.getByRole('list', { name: 'N5 的进度' })).getAllByRole('listitem')).toHaveLength(pack.lessons.length)
-  expect(screen.getByText('文字词汇')).toBeVisible()
+  expect(await screen.findByRole('heading', { level: 1, name: '平假名村' })).toBeVisible()
+  const stops = within(screen.getByRole('list', { name: '平假名村的路线' })).getAllByRole('listitem')
+  expect(stops).toHaveLength(6)
+  expect(within(stops[0]).getByRole('link', { name: /第 1 课.*已通过/ })).toBeVisible()
+  expect(within(stops[2]).getByRole('link', { name: /正在学/ })).toBeVisible()
+  expect(screen.getByRole('link', { name: '出发' })).toHaveAttribute('href', '#/kana/3')
 })
 test('passing a lesson test earns a flower', async () => {
   await openApp('#/test/n5-l01', { settings: settings(), lessons: [{ lessonId: 'n5-l01', blocksDone: 4, passed: false, bestScore: null }] })
@@ -36,6 +30,7 @@ test('passing a lesson test earns a flower', async () => {
   }
   expect(await screen.findByText('よくできました')).toBeVisible()
   expect(document.querySelector('.stamp .hana')).not.toBeNull()
+  expect(screen.getByText('再过 4 课，得到东京印章')).toBeVisible()
 })
 test('failing a lesson test does not', async () => {
   await openApp('#/test/n5-l01', { settings: settings(), lessons: [{ lessonId: 'n5-l01', blocksDone: 4, passed: false, bestScore: null }] })

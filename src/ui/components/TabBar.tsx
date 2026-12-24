@@ -1,6 +1,6 @@
 import { Icon } from './Icon'
 
-const TABS = [['today', '今天', 'today'], ['courses', '课程', 'book'], ['mock', '模拟考', 'exam'], ['me', '我', 'me']] as const
+const TABS = [['today', '旅行', 'map'], ['album', '印章册', 'seal'], ['practice', '复习', 'retry'], ['me', '我', 'me']] as const
 
 export function TabBar({ current }: { current: string }) {
   return (

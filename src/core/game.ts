@@ -6,7 +6,7 @@ export interface Pair { id: string; ja: JaText; zh: string; audio: string }
 export type GameItem =
   | { kind: 'match'; id: string; pairs: Pair[] }
   /** script：选项是假名，不是中文 */
-  | { kind: 'listen'; id: string; audio: string; choices: string[]; answer: number; script?: true; ja: JaText; zh: string }
+  | { kind: 'listen'; id: string; audio: string; choices: string[]; answer: number; script?: true; /** 有这一项就用图画当选项，内容是单词编号 */ pics?: string[]; ja: JaText; zh: string }
   /** spell：拼假名；order：把词排成句子 */
   | { kind: 'spell' | 'order'; id: string; audio: string; answer: JaText[]; tiles: JaText[]; ja: JaText; zh: string; gloss?: Gloss }
 
@@ -74,8 +74,9 @@ function fill(plan: Make[], spare: Make[]): GameItem[] {
 /**
  * 用学过的词出一局。
  * fresh：刚学的词先出（学完一小段时）；否则从全部学过的词里随机抽。
+ * pics：有图画的词和它的组，同一组画得像，不一起当选项。
  */
-export function wordRound(learned: Word[], grammar: Grammar[], all: Word[], fresh: string[] = [], rnd: Rnd = Math.random): GameItem[] {
+export function wordRound(learned: Word[], grammar: Grammar[], all: Word[], fresh: string[] = [], rnd: Rnd = Math.random, pics: Record<string, string> = {}): GameItem[] {
   if (learned.length < 2) return []
   const first = (id: string) => (fresh.includes(id) ? 0 : 1)
   const words = shuffle(learned, rnd).sort((a, b) => first(a.id) - first(b.id))
@@ -99,6 +100,19 @@ export function wordRound(learned: Word[], grammar: Grammar[], all: Word[], fres
     const choices = shuffle([w, ...others], rnd)
     return { kind: 'listen', id, audio: w.audio, choices: choices.map(c => c.meaning), answer: choices.indexOf(w), ja: wordJa(w), zh: w.meaning }
   }
+  /** 点图：选项是图画 */
+  const pick: Make = id => {
+    const w = hear(x => x.id in pics)
+    if (!w) return null
+    const others: Word[] = []
+    for (const o of [...shuffle(learned, rnd), ...shuffle(all, rnd)]) {
+      if (others.length === 3) break
+      if (o.id in pics && ![w, ...others].some(x => pics[x.id] === pics[o.id] || clash(x.meaning, o.meaning))) others.push(o)
+    }
+    if (others.length < 3) return null
+    const choices = shuffle([w, ...others], rnd)
+    return { kind: 'listen', id, audio: w.audio, choices: choices.map(c => c.meaning), answer: choices.indexOf(w), pics: choices.map(c => c.id), ja: wordJa(w), zh: w.meaning }
+  }
   const spelling: Make = id => {
     const w = spell(x => spellable(x.reading))
     return w ? spellItem(id, w.reading, w.audio, wordJa(w), w.meaning, bank, rnd) : null
@@ -112,7 +126,8 @@ export function wordRound(learned: Word[], grammar: Grammar[], all: Word[], fres
     if (tiles.join() === answer.join()) tiles = [...answer.slice(1), answer[0]]
     return { kind: 'order', id, audio: e.audio, answer, tiles, ja: e.ja, zh: e.zh, gloss: e.gloss }
   }
-  return fill([match, listen, spelling, order], [spelling, listen])
+  const picture: Make = id => pick(id) ?? listen(id)
+  return fill([picture, match, spelling, order, picture, match, listen, order], [spelling, listen])
 }
 
 /** 五十音阶段用学过的假名出一局 */

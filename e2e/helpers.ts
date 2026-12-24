@@ -63,8 +63,10 @@ export async function playRound(page: Page) {
   const heard = () => page.evaluate(() => (window as any).lastAudio.match(/audio\/(.+)\.mp3/)[1] as string)
   for (;;) {
     const title = page.locator('.game h2')
-    await expect(title.or(page.getByText('过关了。')).first()).toBeVisible()
+    const more = page.getByRole('button', { name: '继续爬' })
+    await expect(title.or(page.getByText('过关了。')).or(more).first()).toBeVisible()
     if (await page.getByText('过关了。').isVisible()) return
+    if (await more.isVisible()) { await tap(page, more); continue }
     const kind = await title.textContent()
     if (kind === '配对') {
       const [ja, zh] = [page.locator('.match > .stack').nth(0).getByRole('button'), page.locator('.match > .stack').nth(1).getByRole('button')]
@@ -73,7 +75,7 @@ export async function playRound(page: Page) {
         await ja.nth(i).click()
         await zh.nth(right.indexOf(n5.words.find(x => x.surface === w)!.meaning)).click()
       }
-    } else if (kind === '听到的是什么意思？') {
+    } else if (kind === '听到的是什么意思？' || kind === '点出对的图') {
       const id = await heard()
       await page.getByRole('button', { name: `：${n5.words.find(w => w.id === id)!.meaning}` }).first().click()
     } else {
