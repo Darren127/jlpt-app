@@ -75,6 +75,15 @@ test('after a section you can play, then go on with the same lesson', async () =
   await userEvent.click(await screen.findByRole('button', { name: '继续学' }))
   expect(await screen.findByRole('button', { name: '下一个' })).toBeVisible()
 })
+test('the daruma does not shout over the next question', async () => {
+  await openApp('#/game', learned)
+  listenIn()
+  for (let i = 0; i < 5; i++) { await solve(); await next() }
+  await userEvent.click(screen.getByRole('button', { name: '继续爬' }))
+  heard = '' // 点了以后不能再喊
+  await new Promise(r => setTimeout(r, 900))
+  expect(heard).not.toMatch(/audio\/d-/)
+})
 test('a recording that does not play can be skipped', async () => {
   await openApp('#/game', { settings: settings(), lessons: [passed('n5-l01')] })
   await screen.findByRole('heading', { level: 2 })

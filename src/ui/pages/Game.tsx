@@ -48,6 +48,12 @@ function Round({ c, lessonId, again }: { c: Content; lessonId?: string; again: (
   const [srcs] = useState(() => g.queue.flatMap(q => (q.kind === 'match' ? q.pairs.map(p => p.audio) : [q.audio])))
   useEffect(() => { void keepOffline(srcs) }, [srcs])
   useEffect(() => stop, [])
+  // 放烟花时达摩喊一声。先点了「继续爬」就不喊，免得盖住下一题的录音
+  useEffect(() => {
+    if (!party) return
+    const t = setTimeout(() => { if (soundOn()) void playOnce(SAY.combo.audio) }, 750)
+    return () => clearTimeout(t)
+  }, [party])
 
   const plan = currentPlan(c, snap)
   const station = (stationOf(lessonId ?? plan.lessonId ?? '') ?? stationOf(c.pack.lessons.at(-1)!.id)!).id
@@ -58,7 +64,7 @@ function Round({ c, lessonId, again }: { c: Content; lessonId?: string; again: (
   function advance(r: boolean | 'skip') {
     const to = answerGame(g, r)
     setG(to); setResult(null); setNoAudio(false)
-    if (r === true && to.combo % CHEER === 0 && to.queue.length) { setParty(to.combo); sfx('combo'); if (soundOn()) setTimeout(() => void playOnce(SAY.combo.audio), 750) }
+    if (r === true && to.combo % CHEER === 0 && to.queue.length) { setParty(to.combo); sfx('combo') }
     if (r === false) sfx('up')
     if (!to.queue.length) save({ log: [addToday(latest().log, { games: 1 })] })
   }
