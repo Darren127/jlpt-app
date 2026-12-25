@@ -48,7 +48,7 @@ function Round({ c, lessonId, again }: { c: Content; lessonId?: string; again: (
   const [srcs] = useState(() => g.queue.flatMap(q => (q.kind === 'match' ? q.pairs.map(p => p.audio) : [q.audio])))
   useEffect(() => { void keepOffline(srcs) }, [srcs])
   useEffect(() => stop, [])
-  // 放烟花时达摩喊一声。先点了「继续爬」就不喊，免得盖住下一题的录音
+  // 放烟花时达摩说一声。先点了「继续爬」就不说，免得盖住下一题的录音
   useEffect(() => {
     if (!party) return
     const t = setTimeout(() => { if (soundOn()) void playOnce(SAY.combo.audio) }, 750)
