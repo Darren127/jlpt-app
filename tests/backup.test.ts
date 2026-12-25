@@ -22,6 +22,11 @@ test('bad files are refused with a reason', () => {
   expect(reason({ ...good, data: { ...good.data, cards: [{ id: 'a', due: 'never' }] } })).toBe('corrupt')
   expect(reason({ ...good, data: { ...good.data, settings: { minutes: 99 } } })).toBe('corrupt')
 })
+test('the wish travels with the backup, and nonsense in its place is refused', () => {
+  const data = { ...full(), settings: { ...full().settings, wish: { kind: 'friend' as const, text: '听懂喜欢的歌' }, arrived: 3 } }
+  expect(parseBackup(exportBackup(data, now))).toEqual({ ok: true, data, exportedAt: now.toISOString() })
+  for (const bad of [{ kind: 'gold', text: 'x' }, { kind: 'exam' }, 'x']) expect(parseBackup(exportBackup({ ...data, settings: { ...data.settings, wish: bad as never } }, now))).toEqual({ ok: false, reason: 'corrupt' })
+})
 test('reminder after 7 days', () => {
   const s = emptySnapshot(now).settings
   const later = (d: number) => new Date(+now + d * 86_400_000)

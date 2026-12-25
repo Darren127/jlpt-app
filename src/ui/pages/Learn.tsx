@@ -2,39 +2,38 @@ import { useEffect, useState, type ReactNode } from 'react'
 import type { Grammar, Kanji, Lesson, Word } from '../../content/types'
 import { PASS_LESSON } from '../../core/quiz'
 import { newCard } from '../../core/srs'
+import { dayKey } from '../../core/today'
 import type { Patch } from '../../data/db'
+import { PICS } from '../art/pics'
 import { keepOffline, lessonAudio } from '../audio'
 import { AudioButton } from '../components/AudioButton'
 import { Daruma } from '../components/Daruma'
 import { ExampleRow, Notice, ReportButton, Study } from '../components/Bits'
 import { FuriganaContext, furiganaFor, Gloss, Ja, Mixed } from '../components/Ja'
-import { StampProgress, WordPic } from '../components/Scenes'
+import { Peek, StampProgress, WordPic } from '../components/Scenes'
 import { Quiz } from '../components/Quiz'
 import { Squares } from '../components/Hana'
 import { StrokeOrder } from '../components/StrokeOrder'
 import { addToday, go, type Content } from '../hooks'
 import { useStore } from '../store'
-import { currentPlan, usePassed } from './Trip'
+import { currentPlan, lightUp, usePassed } from '../plan'
 
-export function WordBody({ w }: { w: Word }) {
-  return (
-    <div className="stack">
-      <div className="face" style={{ paddingBlock: 0 }}>
-        {w.reading !== w.surface && <p lang="ja" style={{ fontSize: 'var(--t-title)' }}>{w.reading}</p>}
-        <h2>{w.meaning}</h2>
-        <WordPic id={w.id} />
-        {w.masu && <p className="muted">ます形：<span lang="ja">{w.masu}</span></p>}
-      </div>
-      {w.trap && <Notice kind="warn"><p><span className="tag warn">陷阱</span></p><p><Mixed text={w.trap} /></p></Notice>}
-      <div className="card"><ExampleRow e={w.example} /></div>
-    </div>
-  )
-}
+/** 读音和意思 */
+export const WordMeaning = ({ w }: { w: Word }) => <>
+  {w.reading !== w.surface && <p lang="ja" className="yomi">{w.reading}</p>}
+  <h2 className="mean">{w.meaning}</h2>
+  {w.masu && <p className="muted">ます形：<span lang="ja">{w.masu}</span></p>}
+</>
+/** 陷阱和例句 */
+export const WordMore = ({ w }: { w: Word }) => <>
+  {w.trap && <Notice kind="warn"><p><span className="tag warn">陷阱</span></p><p><Mixed text={w.trap} /></p></Notice>}
+  <div className="card"><ExampleRow e={w.example} /></div>
+</>
 
 export function KanjiReadings({ k, c }: { k: Kanji; c: Content }) {
   return (
     <div className="stack">
-      <h2 style={{ textAlign: 'center' }}>{k.meaning}</h2>
+      <h2 className="mean">{k.meaning}</h2>
       <div className="card stack">
         <p>音读：<span lang="ja">{k.on.join('、')}</span></p>
         {k.kun.length > 0 && <p>训读：<span lang="ja">{k.kun.join('、')}</span></p>}
@@ -49,10 +48,10 @@ export function GrammarBody({ g }: { g: Grammar }) {
   return (
     <div className="stack">
       <h2><Mixed text={g.title} /></h2>
-      <p className="card"><strong lang="ja">{g.form}</strong></p>
+      <p className="form"><strong lang="ja">{g.form}</strong></p>
       <p className="pre"><Mixed text={g.explain} /></p>
       <h3>例句</h3>
-      <ul className="list">{g.examples.map(e => <li key={e.audio} style={{ padding: 'var(--s3) 0' }}><ExampleRow e={e} /></li>)}</ul>
+      <ul className="list">{g.examples.map(e => <li key={e.audio} className="item"><ExampleRow e={e} /></li>)}</ul>
       <Notice kind="warn"><p><strong>容易犯的错</strong></p><p><Mixed text={g.mistake} /></p></Notice>
     </div>
   )
@@ -110,14 +109,15 @@ export function Learn({ c, id }: { c: Content; id: string }) {
       <Study title={title} foot={test
         ? <>{play}<a className="btn main" href={`#/test/${id}`}>做第 {lesson.no} 课测验</a></>
         : <><button className="btn even" onClick={() => go('today')}>回到地图</button>{block > 0 && playMain}</>}>
-        <Notice kind="good"><p><strong>{allowed ? '今天的新内容学完了。' : test ? '这一课的内容学完了。' : '今天不上新课。'}</strong></p>
-          <p>{test ? '做完测验，答对 80% 就解锁下一课。' : '明天先复习，再继续。'}</p></Notice>
+        <div className="passed rest"><Daruma mood={allowed || test ? 'smile' : 'sleepy'} wear={test ? 'headband' : undefined} size={150} />
+          <h2>{allowed ? '今天的新内容学完了。' : test ? '这一课的内容学完了。' : '今天不上新课。'}</h2>
+          <p className="muted">{test ? '做完测验，答对 80%，就能点亮这一盏灯。' : '明天先复习，再继续。'}</p></div>
       </Study>
     )
   }
   if (rest && !held) return (
     <Study title={title} foot={<><button className="btn even" onClick={() => setRest(false)}>继续</button>{playMain}</>}>
-      <div className="passed"><Daruma mood="happy" size={120} /><h2>这一段学完了。</h2><p>玩一局闯关，把刚学的词用一遍。大约 2 分钟。</p></div>
+      <div className="passed rest"><Daruma mood="smile" size={150} /><h2>这一段学完了。</h2><p className="muted">玩一局闯关，把刚学的词用一遍。大约 2 分钟。</p></div>
     </Study>
   )
   const steps = blockSteps(lesson, block, c)
@@ -143,12 +143,13 @@ export function Learn({ c, id }: { c: Content; id: string }) {
   const pos = { title, at, of: steps.length }
 
   let body
-  if (step.kind === 'word') body = <Study {...pos} foot={next}><div key={step.w.id} className="stack">
-    <div className="face"><Squares text={step.w.surface} /><AudioButton src={step.w.audio} label="听发音" big auto /></div>
-    <WordBody w={step.w} /><ReportButton itemId={step.w.id} /></div></Study>
-  else if (step.kind === 'kanji') body = <Study {...pos} foot={next}><div key={step.k.id} className="stack">
-    <StrokeOrder text={step.k.char} /><KanjiReadings k={step.k} c={c} /><ReportButton itemId={step.k.id} /></div></Study>
-  else if (step.kind === 'grammar') body = <Study {...pos} foot={next}><div key={step.g.id} className="stack"><GrammarBody g={step.g} /><ReportButton itemId={step.g.id} /></div></Study>
+  if (step.kind === 'word') body = <Study {...pos} foot={next}><div key={step.w.id} className="stack turn-in">
+    <div className="face print"><Peek n={at} />{PICS[step.w.id] && <div className="pic-sky"><WordPic id={step.w.id} size={128} /></div>}
+      <Squares text={step.w.surface} /><WordMeaning w={step.w} /><AudioButton src={step.w.audio} label="听发音" big auto /></div>
+    <WordMore w={step.w} /><ReportButton itemId={step.w.id} /></div></Study>
+  else if (step.kind === 'kanji') body = <Study {...pos} foot={next}><div key={step.k.id} className="stack turn-in">
+    <div className="face print"><Peek n={at} /><StrokeOrder text={step.k.char} /></div><KanjiReadings k={step.k} c={c} /><ReportButton itemId={step.k.id} /></div></Study>
+  else if (step.kind === 'grammar') body = <Study {...pos} foot={next}><div key={step.g.id} className="stack turn-in"><GrammarBody g={step.g} /><ReportButton itemId={step.g.id} /></div></Study>
   else if (step.kind === 'practice') body = <PracticeQuiz key="practice" sessionKey={`practice-${id}`} title="练习" questions={lesson.practice} {...finishQuiz} />
   else body = <PracticeQuiz key="passage" sessionKey={`passage-${id}`} title={lesson.passage.kind === 'reading' ? '阅读' : '听力'} questions={lesson.passage.questions}
     header={onFail => <PassageText lesson={lesson} showText={lesson.passage.kind === 'reading'} onFail={onFail} />}
@@ -174,10 +175,11 @@ export function LessonTest({ c, id }: { c: Content; id: string }) {
   const firstRound = () => !latest().sessions.find(x => x.key === `test-${id}`)?.index
   const keep = (passed: boolean) => (ratio: number): Patch => {
     const s = latest().lessons.find(x => x.lessonId === id)!
-    return { lessons: [{ ...s, passed: s.passed || passed, bestScore: firstRound() ? Math.max(s.bestScore ?? 0, ratio) : s.bestScore }] }
+    if (passed && !s.passed) lightUp(id)
+    return { lessons: [{ ...s, passed: s.passed || passed, ...(passed && !s.passed && { passedAt: dayKey(new Date()) }), bestScore: firstRound() ? Math.max(s.bestScore ?? 0, ratio) : s.bestScore }] }
   }
   return <FuriganaContext value={furiganaFor(snap.settings.furigana, lesson.no)}>
-    <Quiz sessionKey={`test-${id}`} title={`第 ${lesson.no} 课测验`} questions={lesson.test} pass={PASS_LESSON} stamp={`${lesson.no}`} reward={<StampProgress lessonId={id} passed={passed} />} onPass={keep(true)}
+    <Quiz sessionKey={`test-${id}`} title={`第 ${lesson.no} 课测验`} questions={lesson.test} pass={PASS_LESSON} stamp="合" lessonId={id} reward={<StampProgress lessonId={id} passed={passed} />} onPass={keep(true)}
       onFail={keep(false)}
       onDone={() => go('today')} doneLabel="回到地图" />
   </FuriganaContext>

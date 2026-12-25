@@ -6,7 +6,7 @@ const BOX = 109 // 笔顺数据里一个字的边长
 const KEEP = 5
 
 /** 田字格：先看笔顺动画（点一下重播），也可以用手指描。描字只是练手感，不打分，也不保存。 */
-export function StrokeOrder({ text, children }: { text: string; children?: ReactNode }) {
+export function StrokeOrder({ text, children, tools }: { text: string; children?: ReactNode; /** 放在「描一描」旁边的按钮 */ tools?: ReactNode }) {
   const chars = [...text]
   const n = chars.length
   const [run, setRun] = useState(0)
@@ -60,7 +60,7 @@ export function StrokeOrder({ text, children }: { text: string; children?: React
           <button type="button" className="btn" onClick={() => { setTracing(false); setInk([]) }}>看笔顺</button>
           <button type="button" className="btn" disabled={!ink.length} onClick={() => setInk([])}>擦掉</button>
           <button type="button" className="btn green" disabled={!ink.length} onClick={() => { setKept(k => [...k, ink].slice(-KEEP)); setInk([]) }}>写好了</button>
-        </> : <button type="button" className="btn green" onClick={() => setTracing(true)}>描一描</button>}
+        </> : <>{tools}<button type="button" className="btn green" onClick={() => setTracing(true)}>描一描</button></>}
       </div>
     </div>
   )

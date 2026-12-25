@@ -1,4 +1,4 @@
-import { LISTS, type Settings, type Snapshot } from './db'
+import { LISTS, WISHES, type Settings, type Snapshot } from './db'
 
 const VERSION = 1
 export const BACKUP_DAYS = 7
@@ -16,7 +16,9 @@ const KEYS: Record<(typeof LISTS)[number], string> = { cards: 'id', lessons: 'le
 
 function validSettings(s: Settings | undefined): boolean {
   return !!s && [10, 15, 30].includes(s.minutes) && ['auto', 'always', 'tap'].includes(s.furigana)
-    && [undefined, 'normal', 'slow'].includes(s.speed) && [undefined, true, false].includes(s.sound) && typeof s.kanaPassed === 'boolean' && isDate(s.firstUseAt) && (s.lastBackupAt === null || isDate(s.lastBackupAt))
+    && [undefined, 'normal', 'slow'].includes(s.speed) && [undefined, true, false].includes(s.sound) && typeof s.kanaPassed === 'boolean'
+    && (s.wish == null || (WISHES.includes(s.wish.kind) && typeof s.wish.text === 'string')) && ['undefined', 'number'].includes(typeof s.arrived)
+    && isDate(s.firstUseAt) && (s.lastBackupAt === null || isDate(s.lastBackupAt))
 }
 
 export function parseBackup(text: string): ParsedBackup {

@@ -1,27 +1,34 @@
-@font-face { font-family: "Zen Maru Gothic"; font-weight: 400 500; font-display: swap; src: url("./fonts/zen-maru-medium.woff2") format("woff2"); }
-@font-face { font-family: "Zen Maru Gothic"; font-weight: 600 900; font-display: swap; src: url("./fonts/zen-maru-bold.woff2") format("woff2"); }
-/* 达摩旅行：绿色用在链接和选项，红色只给主要按钮、达摩和红花。按钮有厚度，像可以按下去。 */
+@font-face { font-family: "Gambatte Zh"; font-display: swap; src: url("./fonts/wenkai.woff2") format("woff2"); }
+@font-face { font-family: "Gambatte Zh More"; font-display: swap; src: url("./fonts/wenkai-more.woff2") format("woff2"); }
+@font-face { font-family: "Klee One"; font-display: swap; src: url("./fonts/klee.woff2") format("woff2"); }
+@font-face { font-family: "Yuji Boku"; font-display: swap; src: url("./fonts/brush.woff2") format("woff2"); }
+@font-face { font-family: "Zen Maru Num"; font-display: swap; src: url("./fonts/num.woff2") format("woff2"); }
+/* 达摩旅行：靛蓝是墨和天空，朱红只给主要按钮、达摩和印章，金黄是灯光。--sky-1、--sky-2 是现在的天色，由程序写入。 */
 :root {
   color-scheme: light dark;
-  --bg: #FBFDFC; --surface: #FFFFFF; --sunken: #E4F1EB; --line: #A9D3C2;
-  --ink: #16332A; --muted: #4D6B60;
-  --main: #0E5C46; --on-main: #FFFFFF; --main-soft: #E4F1EB;
-  --act: #D0301F; --act-deep: #8F1A12; --main-deep: #093F30; --edge: #A9D3C2; --on-act: #FFFFFF; --hana: #D6382C;
-  --cover: #0E5C46; --spine: #083E2F; --on-cover: #FFFFFF; --now: #FFF3C9;
-  --good: #0E5C46; --good-soft: #DDF1E8; --bad: #B3231A; --bad-soft: #FBE4E1; --warn: #7A4B00; --warn-soft: #FFF3C9;
-  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
-  --t-small: 14px; --t-body: 16px; --t-lead: 20px; --t-title: 28px; --t-ja: 22px; --t-word: 44px; --t-kana: 128px;
-  --rule: 1.5px solid var(--line); --radius: 16px; --tap: 48px;
-  --font-zh: system-ui, -apple-system, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
-  --font-ja: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic", "Meiryo", sans-serif;
+  --bg: #F3F7FC; --surface: #FFFFFF; --sunken: #E3ECF7; --line: #D3DEEC; --edge: #BECDE1;
+  --ink: #1A2341; --muted: #56658A;
+  --main: #1D4C93; --main-soft: #E6EFFB; --main-deep: #12305F;
+  --act: #D33A24; --act-deep: #97200F; --act-ink: #D33A24; --on-act: #FFFFFF; --seal: #CF3322; --stamp: #C93421; --gold: #F2B84B; --gold-soft: #FFF2CF;
+  --sky-1: #1F5FAE; --sky-2: #2F74BE;
+  --good: #1B7A50; --good-soft: #DDF4E7; --bad: #B22F1C; --bad-soft: #FDE8E2; --warn: #7C4C00; --warn-soft: #FFF2CF;
+  --washi: #FBF6E9; --washi-ink: #2A2320; --washi-line: #E4D8BD;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px;
+  --t-small: 14px; --t-body: 17px; --t-lead: 21px; --t-title: 30px; --t-ja: 23px; --t-word: 44px;
+  --radius: 20px; --tap: 48px;
+  --lift: 0 1px 2px rgb(24 42 86 / .06), 0 14px 30px -18px rgb(24 42 86 / .35);
+  --font-zh: "Gambatte Zh", system-ui, -apple-system, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --font-ja: "Klee One", "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic", "Meiryo", sans-serif;
+  --font-brush: "Yuji Boku", "Klee One", "Hiragino Mincho ProN", serif;
+  --font-num: "Zen Maru Num", "Gambatte Zh", ui-rounded, system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0E2A21; --surface: #143529; --sunken: #1D4537; --line: #2F5647;
-    --ink: #EAF5F0; --muted: #A9C4B9;
-    --main: #8FD6B8; --on-main: #0B2119; --main-soft: #1D4537;
-    --act: #F2A093; --act-deep: #B4604F; --main-deep: #4E9A7B; --edge: #24493B; --on-act: #3A0D08; --hana: #F2A093;
-    --cover: #0A1F18; --spine: #061510; --on-cover: #EAF5F0; --now: #4A3E14;
-    --good: #8FD6B8; --good-soft: #1B4632; --bad: #F2A093; --bad-soft: #472420; --warn: #E9C46F; --warn-soft: #4A3E14;
+    --bg: #0B1226; --surface: #151F39; --sunken: #1F2C4C; --line: #2B3A5E; --edge: #0A1020;
+    --ink: #EEF3FC; --muted: #A9B6D2;
+    --main: #9DC3FF; --main-soft: #1D2B4C; --main-deep: #5E86C6;
+    --act: #D33A24; --act-deep: #7F1B0D; --act-ink: #FF9C86; --on-act: #FFFFFF; --seal: #EE6A55; --gold: #F5C263; --gold-soft: #3B3015;
+    --good: #83DBB0; --good-soft: #143A2D; --bad: #FFA794; --bad-soft: #452019; --warn: #F2C970; --warn-soft: #3B3015;
+    --lift: 0 1px 0 rgb(255 255 255 / .04) inset, 0 16px 30px -18px rgb(0 0 0 / .8);
   }
 }

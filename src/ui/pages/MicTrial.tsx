@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { stop as stopAudio } from '../audio'
 import { Notice } from '../components/Bits'
+import { Top } from '../components/Scenery'
 import { Icon } from '../components/Icon'
 import { Ja } from '../components/Ja'
 
@@ -105,7 +106,7 @@ export function MicTrial() {
   ].join('\n')
 
   return <>
-    <h1>发音试验</h1>
+    <Top title="发音试验" back={['me', '「我」']} />
     <Notice><p>先看你的手机能不能用。请用平时打开 APP 的方式来试，周围安静一点。</p><p>你的声音可能会发给 Apple 或 Google 来识别。本 APP 不保存录音。</p></Notice>
     {!Class && <Notice kind="warn"><p>这个浏览器没有语音识别。只能试最后一题的录音。</p></Notice>}
     <ol className="list">

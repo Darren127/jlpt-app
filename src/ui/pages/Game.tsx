@@ -6,16 +6,17 @@ import { streak } from '../../core/streak'
 import type { Snapshot } from '../../data/db'
 import { keepOffline, playOnce, stop } from '../audio'
 import { AudioButton } from '../components/AudioButton'
-import { Notice, Study } from '../components/Bits'
+import { Notice, Shout, Study } from '../components/Bits'
 import { Icon } from '../components/Icon'
 import { FuriganaContext, furiganaFor, Gloss, Ja } from '../components/Ja'
 import { addToday, go, type Content } from '../hooks'
 import { useStore } from '../store'
 import { PIC_GROUPS } from '../art/pics'
-import { Arrival, Climb, Fireworks, WordPic } from '../components/Scenes'
-import { n5Done } from '../../core/trip'
-import { sfx } from '../sfx'
-import { currentPlan, usePassed } from './Trip'
+import { Climb, Fireworks, Victory, WordPic } from '../components/Scenes'
+import { n5Done, stationOf } from '../../core/trip'
+import { SAY } from '../../core/voice'
+import { sfx, soundOn } from '../sfx'
+import { currentPlan, usePassed } from '../plan'
 
 /** 学过的词，按课程顺序；课上到一半时只算学完的小段 */
 const learnedWords = (c: Content, s: Snapshot) => c.pack.lessons.flatMap(l => l.wordIds.slice(0, (s.lessons.find(x => x.lessonId === l.id)?.blocksDone ?? 0) * 4))
@@ -49,6 +50,7 @@ function Round({ c, lessonId, again }: { c: Content; lessonId?: string; again: (
   useEffect(() => stop, [])
 
   const plan = currentPlan(c, snap)
+  const station = (stationOf(lessonId ?? plan.lessonId ?? '') ?? stationOf(c.pack.lessons.at(-1)!.id)!).id
   const lesson = c.pack.lessons.find(l => l.id === lessonId)
   const more = !!lesson && plan.lessonId === lesson.id && (plan.blocks > 0 || plan.testPending)
   const leave = !more ? 'today' : plan.testPending ? `test/${lessonId}` : `learn/${lessonId}`
@@ -56,8 +58,8 @@ function Round({ c, lessonId, again }: { c: Content; lessonId?: string; again: (
   function advance(r: boolean | 'skip') {
     const to = answerGame(g, r)
     setG(to); setResult(null); setNoAudio(false)
-    if (r === true && to.combo % CHEER === 0 && to.queue.length) { setParty(to.combo); sfx('combo') }
-    if (!to.queue.length) sfx('win')
+    if (r === true && to.combo % CHEER === 0 && to.queue.length) { setParty(to.combo); sfx('combo'); if (soundOn()) setTimeout(() => void playOnce(SAY.combo.audio), 750) }
+    if (r === false) sfx('up')
     if (!to.queue.length) save({ log: [addToday(latest().log, { games: 1 })] })
   }
 
@@ -67,34 +69,34 @@ function Round({ c, lessonId, again }: { c: Content; lessonId?: string; again: (
   if (!item) {
     const clean = g.total - g.missed.length
     return (
-      <Study title="闯关" exit="退出" foot={more
+      <Study title="闯关" exit="退出" scene={<Victory station={station} done={wish} />} foot={more
         ? <><button className="btn even" onClick={again}>再来一局</button><button className="btn main" onClick={() => go(leave)}>{plan.testPending ? '去做测验' : '继续学'}</button></>
         : <><button className="btn even" onClick={() => go(leave)}>回到地图</button><button className="btn main" onClick={again}>再来一局</button></>}>
         <div className="passed" role="status">
-          <Arrival done={wish} />
           <p lang="ja" className="praise">よくできました</p>
           <h2>过关了。</h2>
         </div>
-        <ul className="list">
-          <li className="item"><span className="grow">一次就答对</span><b className="num">{clean} / {g.total} 题</b></li>
-          <li className="item"><span className="grow">最多连对</span><b className="num">{g.best} 题</b></li>
-          <li className="item"><span className="grow">连续学习</span><b className="num">{streak(snap.log, new Date())} 天</b></li>
+        <ul className="tiles">
+          <li><b className="num">{clean} / {g.total} 题</b><span className="small muted">一次就答对</span></li>
+          <li><b className="num">{g.best} 题</b><span className="small muted">最多连对</span></li>
+          <li><b className="num">{streak(snap.log, new Date())} 天</b><span className="small muted">连续学习</span></li>
         </ul>
       </Study>
     )
   }
 
-  if (party) return <Fireworks done={wish}><div className="cheer-up" role="status"><p lang="ja" className="praise">すごい！</p><h1>连对 {party} 题</h1><p>还差 {g.queue.length} 盏灯笼就到了</p>
+  if (party) return <Fireworks station={station} done={wish}><div className="cheer-up" role="status"><p lang="ja" className="praise">すごい！</p><h1>连对 {party} 题</h1><p>再亮 {g.queue.length} 盏灯就到山顶了</p>
     <button autoFocus className="btn main wide" onClick={() => setParty(0)}>继续爬</button></div></Fireworks>
 
-  const body = { item, done: result !== null, onDone: (ok: boolean) => { setResult(ok); sfx(ok ? 'right' : 'wrong') }, onNoAudio: () => setNoAudio(true) }
+  const body = { item, done: result !== null, onDone: (ok: boolean) => { setResult(ok); sfx(ok ? 'right' : 'wrong', g.combo) }, onNoAudio: () => setNoAudio(true) }
   const combo = result ? g.combo + 1 : 0
   return (
     <FuriganaContext value={furiganaFor(snap.settings.furigana)}>
       <Study title="闯关" at={g.solved + +!!result} of={g.total} exit="退出，这一局不保存" scene={<Climb solved={g.solved + +!!result} total={g.total} down={result === false} done={wish} />}
         foot={result !== null && <div className={`verdict ${result ? 'good' : 'bad'}`}>
           <div role="status" className="coach">
-            <p><strong>{result ? (combo > 1 ? `答对了，连对 ${combo} 题` : '答对了') : '没关系，再站起来'}</strong></p>
+            <div className="row"><p className="grow"><strong>{result ? (combo > 1 ? `答对了，连对 ${combo} 题` : '答对了') : '没关系，再站起来'}</strong></p><Shout ok={result} seed={g.turn} /></div>
+            {result && g.missed.includes(item.id) && <p className="small">刚才错过，这次记住了。</p>}
             {item.kind !== 'match' && <div className="answer"><Ja text={item.ja} furigana="always" /><p>{item.zh}</p></div>}
             {item.kind === 'order' && <Gloss items={item.gloss} />}
           </div>
@@ -128,7 +130,7 @@ function Match({ item, onDone }: Body<'match'>) {
     if (held.id !== id) { slips.current++; sfx('wrong'); setBad(side === 'zh' ? { ja: held.id, zh: id } : { ja: id, zh: held.id }); return }
     const all = [...found, id]
     setFound(all)
-    if (all.length < item.pairs.length) sfx('pair')
+    if (all.length < item.pairs.length) sfx('pair', all.length)
     if (all.length === item.pairs.length) onDone(slips.current === 0)
   }
   const key = (side: 'ja' | 'zh', id: string, label: ReactNode) => {

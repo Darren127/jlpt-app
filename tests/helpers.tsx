@@ -15,4 +15,5 @@ export async function openApp(route: string, patch: Patch = {}, wrap: (s: Store)
   const view = render(<StoreProvider open={async () => wrap(store)}><App /></StoreProvider>)
   return { store, view, name }
 }
-export const settings = (over = {}) => ({ ...emptySnapshot(new Date()).settings, kanaPassed: true, ...over })
+/** 已经问过愿望的人；第一次打开的样子见 wish.test.tsx */
+export const settings = (over = {}) => ({ ...emptySnapshot(new Date()).settings, kanaPassed: true, wish: null, ...over })

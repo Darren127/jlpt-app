@@ -1,12 +1,14 @@
 import { STATIONS, stationOf } from '../../core/trip'
 import { Notice, Study } from '../components/Bits'
+import { Daruma } from '../components/Daruma'
+import { Top } from '../components/Scenery'
 import { Squares } from '../components/Hana'
 import { FuriganaContext, furiganaFor } from '../components/Ja'
 import { go, useDay, type Content } from '../hooks'
 import { useStore } from '../store'
 import { AudioButton } from '../components/AudioButton'
 import { GrammarBody, KanjiReadings, Missing, PassageText } from './Learn'
-import { currentPlan } from './Trip'
+import { currentPlan } from '../plan'
 
 /** 回看一课：只列出已经学过的内容 */
 export function LessonPage({ c, id }: { c: Content; id: string }) {
@@ -38,7 +40,8 @@ export function LessonPage({ c, id }: { c: Content; id: string }) {
 
 export function Mock() {
   return <>
-    <h1>模拟考</h1>
-    <Notice><p><strong>N5 课程完成后开放</strong></p><p>会有两套计时模拟考：文字词汇 20 分钟、语法与阅读 40 分钟、听力 30 分钟，每道错题都有中文解析。</p></Notice>
+    <Top title="模拟考" back={['practice', '复习']} />
+    <div className="passed rest"><Daruma mood="calm" wear="headband" size={150} /><h2>N5 课程完成后开放</h2>
+      <p className="muted">会有两套计时模拟考：文字词汇 20 分钟、语法与阅读 40 分钟、听力 30 分钟，每道错题都有中文解析。</p></div>
   </>
 }

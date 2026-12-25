@@ -1,5 +1,6 @@
 """检查课程内容。用法：python scripts/check_content.py"""
 import importlib.util, json, pathlib, re, sqlite3, sys
+from make_audio import daruma_lines
 from make_chunks import sentences
 from ja import KANJI, RUBY, kana, norm, plain, sayable, tokens
 
@@ -113,9 +114,30 @@ def check(kana_items, pack, audio_dir):
         learned = full
     return errs
 
+def check_daruma(data, audio_dir):
+    """达摩说的话：汉字都有注音，读音对得上，录音齐全，中文里没有注音记号"""
+    errs, audio_dir = [], pathlib.Path(audio_dir)
+    for name, ja, spoken in daruma_lines(data):
+        if KANJI.search(RUBY.sub("", ja)): errs.append(f"{name}: 汉字没有注音：{ja}")
+        elif spoken and norm(kana(ja)) != norm(spoken) or not spoken and sayable(ja) is None: errs.append(f"{name}: 读音对不上：{plain(ja)} / {spoken or kana(ja)}")
+        if not (audio_dir / f"{name}.mp3").exists(): errs.append(f"{name}: 缺少音频")
+    def chinese(node, name="d"):
+        if isinstance(node, dict):
+            for k, v in node.items():
+                if k == "zh" and isinstance(v, list): yield from ((f"{name}-zh", s) for s in v)
+                elif k == "jaZh": yield f"{name}-jaZh", v
+                elif k != "ja": yield from chinese(v, f"{name}-{k}")
+        elif isinstance(node[0], str): yield name, node[1]
+        else:
+            for i, v in enumerate(node): yield from chinese(v, f"{name}-{i}")
+    for name, zh in chinese(data):
+        if not zh or "{" in zh or "_" in zh: errs.append(f"{name}: 中文是空的，或混进了注音记号：{zh}")
+    return errs
+
 if __name__ == "__main__":
     load = lambda n: json.loads((ROOT / "content" / n).read_text("utf-8"))
     errs = check(load("kana.json"), load("n5.json"), ROOT / "public" / "audio")
+    errs += check_daruma(load("daruma.json"), ROOT / "public" / "audio")
     chunks = load("chunks.json")
     errs += [f"{i}: 例句没有切块或已过期，请运行 make_chunks.py" for i, t in sentences(load("n5.json")) if "".join(chunks.get(i, [])) != t]
     print("\n".join(errs)); print(f"{len(errs)} errors")

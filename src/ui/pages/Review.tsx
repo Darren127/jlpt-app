@@ -1,13 +1,15 @@
 import { useState } from 'react'
 import { review } from '../../core/srs'
 import { AudioButton } from '../components/AudioButton'
-import { Notice, ReportButton, Study } from '../components/Bits'
+import { ReportButton, Study } from '../components/Bits'
 import { Squares } from '../components/Hana'
 import { Ja, Mixed } from '../components/Ja'
 import { addToday, go, type Content } from '../hooks'
 import { useStore } from '../store'
-import { currentPlan } from './Trip'
-import { KanjiReadings, WordBody } from './Learn'
+import { currentPlan } from '../plan'
+import { Daruma } from '../components/Daruma'
+import { Peek, WordPic } from '../components/Scenes'
+import { KanjiReadings, WordMeaning, WordMore } from './Learn'
 
 function Front({ id, c }: { id: string; c: Content }) {
   if (id.startsWith('k-')) {
@@ -31,9 +33,10 @@ function Back({ id, c }: { id: string; c: Content }) {
   if (id.includes('-k')) return <KanjiReadings k={c.kanji(id)} c={c} />
   if (id.includes('-g')) {
     const g = c.grammar(id)
-    return <div className="stack"><Ja text={g.examples[0].ja} /><div><AudioButton src={g.examples[0].audio} label="听例句" big auto /></div><p><strong lang="ja">{g.form}</strong></p><p className="pre"><Mixed text={g.explain} /></p></div>
+    return <div className="stack"><Ja text={g.examples[0].ja} /><div><AudioButton src={g.examples[0].audio} label="听例句" big auto /></div><p className="form"><strong lang="ja">{g.form}</strong></p><p className="pre"><Mixed text={g.explain} /></p></div>
   }
-  return <WordBody w={c.word(id)} />
+  const w = c.word(id)
+  return <><div className="face"><WordMeaning w={w} /><WordPic id={id} size={112} /></div><WordMore w={w} /></>
 }
 
 export function Review({ c }: { c: Content }) {
@@ -59,7 +62,7 @@ export function Review({ c }: { c: Content }) {
 
   if (!id) return (
     <Study title="复习" foot={<button className="btn main" onClick={() => go('today')}>回到地图</button>}>
-      <Notice kind="good"><p><strong>复习完成</strong></p><p>{ids.length ? `今天复习了 ${ids.length} 个。` : '现在没有要复习的内容。'}</p></Notice>
+      <div className="passed rest"><Daruma mood="smile" size={150} /><h2>复习完成</h2><p className="muted">{ids.length ? `今天复习了 ${ids.length} 个。睡一觉，会记得更牢。` : '现在没有要复习的内容。'}</p></div>
     </Study>
   )
   return (
@@ -67,8 +70,8 @@ export function Review({ c }: { c: Content }) {
       foot={open
         ? <><button className="btn even" onClick={() => answer(false)}>不记得</button><button className="btn main" onClick={() => answer(true)}>记得</button></>
         : <button className="btn main" onClick={() => setOpen(true)}>看答案</button>}>
-      <div className="face" key={`${id}-${second}`}><Front id={id} c={c} /></div>
-      {open && <div className="stack"><Back id={id} c={c} /><ReportButton key={id} itemId={id} /></div>}
+      <div className="turn-in" key={`${id}-${second}`}><div className="face print"><Peek n={ids.indexOf(id)} /><Front id={id} c={c} /></div></div>
+      {open && <div className="stack reveal"><Back id={id} c={c} /><ReportButton key={id} itemId={id} /></div>}
     </Study>
   )
 }

@@ -18,14 +18,17 @@ WORD_SECONDS = 0.45
 LEAD, TAIL = 0.2, 0.3
 # 主要声音用 tohoku-f01；对话里的 B 用 Mei。Mei 念单个假名时会变成很短的杂音，不要用它念假名。
 VOICE = str(ROOT / "scripts" / "voices" / "tohoku-f01-neutral.htsvoice")
+# 达摩用开心的声音，再调高一点，听起来像个小家伙
+DARUMA_VOICE, DARUMA_PITCH, DARUMA_SPEED = str(ROOT / "scripts" / "voices" / "tohoku-f01-happy.htsvoice"), 3.5, 0.86
 
 @lru_cache(maxsize=None)
 def _engine(voice):
     return pyopenjtalk.HTSEngine(voice.encode() if voice else pyopenjtalk.DEFAULT_HTS_VOICE)
 
-def _tts(text, speed, voice=VOICE):
+def _tts(text, speed, voice=VOICE, pitch=0):
     e = _engine(voice)
     e.set_speed(speed)
+    e.add_half_tone(pitch)
     return e.synthesize(pyopenjtalk.extract_fullcontext(text)), e.get_sampling_frequency()
 
 def _loud(x, sr, level):
@@ -59,6 +62,9 @@ def synth(lines, kind):
             x, sr = _tts(long_kana(hira2kata(lines[0])), speed)
             if steady(x, sr)[1] >= KANA_SECONDS: break
         return _trim(x, sr), sr
+    if kind == "daruma":
+        x, sr = _tts(lines[0], DARUMA_SPEED, DARUMA_VOICE, DARUMA_PITCH)
+        return _trim(x, sr), sr
     if kind == "word":
         for speed in (SPEED["word"], 0.55, 0.47, 0.4, 0.33, 0.3):   # 两拍的短词再放慢一些
             x, sr = _tts(lines[0], speed)
@@ -73,6 +79,7 @@ def synth(lines, kind):
     return np.concatenate(parts), sr
 
 def kind_of(name, lines):
+    if name.startswith("d-"): return "daruma"
     if len(lines) == 1 and re.fullmatch("[ぁ-ヺ]", lines[0]): return "kana"
     if name.startswith("k-") and "-ex" not in name and len(lines[0]) <= 2 and not lines[0].endswith("ー"): return "kana"
     if name.startswith("k-") or ("-w" in name and "-ex" not in name): return "word"
@@ -92,6 +99,15 @@ def say_lines(text):
         out.append(who + sep + say(body))
     return out
 
+def daruma_lines(node, name="d"):
+    """达摩说的话：[日语, 中文] 或 [日语, 中文, 念法]。编号是它在文件里的位置。"""
+    if isinstance(node, dict) and "ja" in node: yield name, node["ja"], None
+    elif isinstance(node, dict):
+        for k, v in node.items(): yield from daruma_lines(v, f"{name}-{k}")
+    elif isinstance(node[0], str): yield name, node[0], node[2] if len(node) > 2 else None
+    else:
+        for i, v in enumerate(node): yield from daruma_lines(v, f"{name}-{i}")
+
 def jobs():
     load = lambda n: json.loads((ROOT / "content" / n).read_text("utf-8"))
     out = {}
@@ -109,6 +125,7 @@ def jobs():
         if l["passage"]["kind"] == "listening": out[f"{l['id']}-passage"] = say_lines(l["passage"]["text"])
         for q in l["practice"] + l["test"] + l["passage"]["questions"]:
             if q.get("script"): out[q["id"]] = say_lines(q["script"])
+    for name, ja, spoken in daruma_lines(load("daruma.json")): out[name] = [spoken or say(ja)]
     return out
 
 def render(job):

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { answerAll, learnAll, playRound, spyAudio, tap } from './helpers'
+import { answerAll, learnAll, paintEye, playRound, skipWish, spyAudio, tap } from './helpers'
 
 test('from the kana test to lesson 1, next-day review, and lesson 2 unlocked', async ({ page }) => {
   const errors: string[] = []
@@ -7,6 +7,7 @@ test('from the kana test to lesson 1, next-day review, and lesson 2 unlocked', a
   await page.clock.install({ time: new Date('2026-12-23T09:00:00') })
   await spyAudio(page)
   await page.goto('./#/today')
+  await skipWish(page)
   await page.getByRole('link', { name: '直接考测验' }).click()
   await answerAll(page)
   await expect(page.getByText('答对 40 题，共 40 题')).toBeVisible()
@@ -45,9 +46,14 @@ test('from the kana test to lesson 1, next-day review, and lesson 2 unlocked', a
   expect(errors).toEqual([])
 })
 
-test('first kana lesson and its quiz', async ({ page }) => {
+test('a wish, one painted eye, then the first kana lesson and its quiz', async ({ page }) => {
   await spyAudio(page)
   await page.goto('./')
+  await page.getByRole('button', { name: '许一个愿' }).click()
+  await page.getByRole('radio', { name: /考过 JLPT/ }).check({ force: true })
+  await page.getByRole('button', { name: '把愿望交给达摩' }).click()
+  await paintEye(page)
+  await page.getByRole('button', { name: '一起出发' }).click()
   await page.getByRole('link', { name: '出发' }).click()
   await tap(page, page.getByRole('button', { name: '开始' }))
   for (let i = 0; i < 9; i++) await tap(page, page.getByRole('button', { name: '下一个' }))

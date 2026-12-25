@@ -11,7 +11,7 @@ test('a new version is offered on the home page only, and never applied by itsel
   vi.spyOn(HTMLMediaElement.prototype, 'pause').mockReturnValue()
   const apply = vi.fn()
   const store = await openStore('upd')
-  await store.save({ settings: emptySnapshot(new Date()).settings })
+  await store.save({ settings: { ...emptySnapshot(new Date()).settings, wish: null } })
   location.hash = '#/kana-test'
   const open = async () => store
   render(<StoreProvider open={open}><App update={<UpdatePrompt ready onUpdate={apply} />} /></StoreProvider>)

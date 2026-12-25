@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { answerAll, spyAudio, tap } from './helpers'
+import { answerAll, skipWish, spyAudio, tap } from './helpers'
 
 test('export, wipe, restore gives the same progress', async ({ page, browser }) => {
   await spyAudio(page)
@@ -17,5 +17,6 @@ test('export, wipe, restore gives the same progress', async ({ page, browser }) 
   await expect(other.getByText('已恢复。')).toBeVisible()
   await other.reload()
   await other.getByRole('link', { name: '旅行' }).click()
+  await skipWish(other)
   await expect(other.getByText('新学 8 个词', { exact: true })).toBeVisible()
 })

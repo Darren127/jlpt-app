@@ -1,99 +1,182 @@
-import { useEffect, type ReactNode } from 'react'
-import { planToday } from '../../core/today'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { streak } from '../../core/streak'
-import { N5_STATIONS, n5Done, passedSet, stamped, STATIONS, stationOf, walked } from '../../core/trip'
+import { N5_STATIONS, n5Done, stamped, STATIONS, stationOf, walked, type Station } from '../../core/trip'
+import { chat, outfit, talk, type Line } from '../../core/voice'
 import { backupDue } from '../../data/backup'
-import { FLOWER, Art, Seal } from '../components/Scenes'
-import { landscape } from '../art/svg'
-import { Notice, Progress } from '../components/Bits'
+import { LAND } from '../art/pen'
+import { spotsOf } from '../art/scenes'
+import { playOnce } from '../audio'
+import { Notice } from '../components/Bits'
 import { Daruma } from '../components/Daruma'
 import { Icon } from '../components/Icon'
-import { Mixed } from '../components/Ja'
-import { StreakStrip } from '../components/StreakStrip'
+import { Ja, Mixed } from '../components/Ja'
+import { Lamp, LampInk, type LampState } from '../components/Lamp'
+import { Land, Sky, useLight, Weather } from '../components/Scenery'
+import { Tub } from '../components/Scenes'
 import { InstallHint } from '../InstallGuide'
 import { useDay, type Content } from '../hooks'
 import { KANA_LESSON_INFO } from '../kanaLessons'
+import { currentPlan, takeLit, usePassed } from '../plan'
+import { sfx } from '../sfx'
 import { useStore } from '../store'
 import { canPlay } from './Game'
 
-export function currentPlan(c: Content, snap: ReturnType<typeof useStore>['snap'], now = new Date()) {
-  return planToday({
-    cards: snap.cards, lessonIds: c.pack.lessons.map(l => l.id), kanaPassed: snap.settings.kanaPassed,
-    states: snap.lessons, log: snap.log, minutes: snap.settings.minutes, now,
-  })
-}
-export function usePassed(): Set<string> {
-  const { snap } = useStore()
-  return passedSet(snap.lessons, snap.settings.kanaPassed)
-}
+const GAP = 80 // 两站之间隔开一点，边上的风景在这里淡入淡出
+const KAN = [...'一二三四五六七八九十']
+type Plan = ReturnType<typeof currentPlan>
+const nameOf = (c: Content, id: string) => (id.startsWith('kana') ? KANA_LESSON_INFO[+id.slice(5) - 1].title : c.pack.lessons.find(l => l.id === id)?.title)
+const stationTitle = (s: Station) => (s.kana ? s.zh : `第 ${N5_STATIONS.indexOf(s) + 1} 站：${s.zh}`)
 
-/** 每一站的位置（在 390×600 的风景里），从近到远，越远越小 */
-const SPOTS = [[122, 512, 42], [214, 477, 32], [292, 422, 30], [220, 391, 27], [153, 354, 27], [258, 300, 26]]
-const spots = (n: number) => (n === 6 ? SPOTS : n === 4 ? [0, 2, 4, 5].map(i => SPOTS[i]) : SPOTS.filter((_, i) => i !== 3))
-
-/** 首页：现在这一站的地图。no 是要看的站；不给就是达摩所在的站。 */
+/** 首页：整屏的风景，路边的灯一课一盏。左右滑动看别的站。no 是要看的站；不给就是达摩所在的站。 */
 export function Trip({ c, no, update }: { c: Content; no?: number; update?: ReactNode }) {
-  const { snap } = useStore()
+  const { snap, latest, save } = useStore()
   const passed = usePassed()
+  const { L } = useLight()
   useDay()
   const now = new Date()
   const plan = currentPlan(c, snap, now)
-  const { minutes, kanaPassed } = snap.settings
-  const all = done(passed)
-  const last = kanaPassed ? c.pack.lessons.at(-1)!.id : 'kana-10' // 学完了，或者等毕业测验：站在最后一课
-  const here = stationOf(plan.lessonId && plan.lessonId !== 'kana-test' ? plan.lessonId : last)!
-  const s = (no && STATIONS[no - 1]) || here
-  const at = plan.lessonId && s.ids.includes(plan.lessonId) ? plan.lessonId : s === here ? last : null
-  const places = spots(s.ids.length)
-  // 屏幕矮的时候卡片会盖住达摩，往上推一点让它露出来
-  useEffect(() => {
-    const stone = document.querySelector('.map [aria-current]'), card = document.querySelector('.trip-card')
-    const hidden = stone && card ? stone.getBoundingClientRect().bottom - card.getBoundingClientRect().top : 0
-    if (hidden > 0) window.scrollBy(0, hidden + 8)
-  }, [at])
-  const name = (id: string) => (s.kana ? KANA_LESSON_INFO[+id.slice(5) - 1].title : c.pack.lessons.find(l => l.id === id)?.title)
+  const last = snap.settings.kanaPassed ? c.pack.lessons.at(-1)!.id : 'kana-10' // 学完了，或者等毕业测验：站在最后一课
+  const at = plan.lessonId && plan.lessonId !== 'kana-test' ? plan.lessonId : last
+  const here = STATIONS.indexOf(stationOf(at)!)
+  const [view, setView] = useState(no && STATIONS[no - 1] ? no - 1 : here)
+  const s = STATIONS[view]
+  const [lit] = useState(takeLit)
+  const [arrived] = useState(() => (latest().settings.arrived ?? -1) < here)
+  useEffect(() => { if (arrived) save({ settings: { ...latest().settings, arrived: here } }) }, []) // eslint-disable-line
 
-  return <>
-    {(update || (backupDue(snap.settings, now) && snap.cards.length > 0)) && <div className="trip-top">{update}
-      {backupDue(snap.settings, now) && snap.cards.length > 0 && <Notice kind="warn">
-        <p>已经超过 7 天没有备份。学习记录只存在这台设备里，建议备份一份。</p><a className="btn" href="#/me">去备份</a></Notice>}</div>}
-    <div className="map">
-      <Art w={390} h={600} svg={landscape(s.id)} />
-      <header>
-        <div className="row">
-          <a className="pill" href="#/practice" aria-label={`连续学了 ${streak(snap.log, now)} 天，看打卡记录`}><Flame /><b className="num">{streak(snap.log, now)} 天</b></a>
-          <a className="pill" href="#/album" aria-label={`印章 ${N5_STATIONS.filter(x => stamped(x, passed)).length} 枚，共 10 枚，打开印章册`}><Icon name="seal" /><b className="num">{N5_STATIONS.filter(x => stamped(x, passed)).length} / 10</b></a>
-        </div>
-        <h1>{s.kana ? s.zh : `第 ${N5_STATIONS.indexOf(s) + 1} 站：${s.zh}`}</h1>
-        <p>{stamped(s, passed) ? '印章已经盖好了' : <>再过 {s.ids.length - walked(s, passed)} 课，盖{s.zh}的印章</>}</p>
-      </header>
-      <ol aria-label={`${s.zh}的路线`}>{s.ids.map((id, i) => {
-        const [x, y, r] = places[i]
-        const ok = passed.has(id), now = id === at, seen = snap.lessons.some(l => l.lessonId === id), title = name(id)
-        const n = s.from + i, st = ok ? '已通过' : now ? '正在学' : seen ? '学过' : title ? '未解锁' : '还没做好'
-        const stone = <>
-          <svg viewBox="0 0 100 84" aria-hidden="true"><ellipse cx="50" cy="48" rx="49" ry="35" className="side" /><ellipse cx="50" cy="37" rx="49" ry="36" className="top" />
-            {ok && <g transform="translate(16 3) scale(.68)" dangerouslySetInnerHTML={{ __html: FLOWER }} />}<text x="50" y="49" textAnchor="middle">{n}</text></svg>
-          {now && <span className="walker"><Daruma mood="happy" done={all} /></span>}
-        </>
-        const label = `第 ${n} 课${title ? `：${title}` : ''}，${st}`
-        return <li key={id} className={now && !ok ? 'now' : ok ? 'done' : seen ? 'seen' : 'locked'} style={{ left: `${(x / 390) * 100}%`, top: `${(y / 600) * 100}%`, width: `${((r * 2) / 390) * 100}%` }}>
-          {ok || now || seen ? <a href={`#/${s.kana ? `kana/${n}` : `lesson/${id}`}`} aria-label={label} aria-current={now ? 'step' : undefined}>{stone}</a> : <span role="img" aria-label={label}>{stone}</span>}
-        </li>
-      })}</ol>
+  // 先画眼前这一站，空下来再画左右两站，打开就不会慢
+  const [near, setNear] = useState(false)
+  useEffect(() => { const t = setTimeout(() => setNear(true), 700); return () => clearTimeout(t) }, [])
+
+  const roll = useRef<HTMLDivElement>(null)
+  const place = (i: number, smooth: boolean) => { const el = roll.current; el?.scrollTo?.({ left: i * (el.clientWidth + GAP), behavior: smooth ? 'smooth' : 'instant' }) }
+  const look = (i: number) => { setView(i); place(i, true) }
+  useLayoutEffect(() => {
+    place(view, false)
+    const keep = () => place(Math.round(viewRef.current), false)
+    addEventListener('resize', keep)
+    return () => removeEventListener('resize', keep)
+  }, []) // eslint-disable-line
+  const viewRef = useRef(view)
+  viewRef.current = view
+  function onScroll() {
+    const el = roll.current!, w = el.clientWidth + GAP
+    if (!el.clientWidth) return
+    const p = el.scrollLeft / w
+    // 远山走得慢一点
+    el.querySelectorAll<SVGElement>('.far').forEach(f => { f.style.transform = `translate3d(${((p - +f.closest<HTMLElement>('.stop')!.dataset.i!) * 70).toFixed(1)}px, 0, 0)` })
+    const i = Math.round(p)
+    if (i !== viewRef.current) setView(i)
+  }
+  // 屏幕矮的时候达摩可能在下面，往上推一点让它露出来
+  useEffect(() => {
+    // 量灯脚，不量达摩：它正在跳进来，位置还不准
+    const foot = document.querySelector('.stop [aria-current]')?.closest('.spot'), card = document.querySelector('.trip-card')
+    const hidden = foot && card ? foot.getBoundingClientRect().bottom - card.getBoundingClientRect().top + 10 : 0
+    if (hidden > 0) window.scrollBy(0, hidden)
+  }, [])
+
+  const days = streak(snap.log, now), stamps = N5_STATIONS.filter(x => stamped(x, passed)).length
+  const pal = <Pal plan={plan} arrived={arrived} lit={lit} at={at} />
+  return <div className={`trip-view ${L.phase}`} style={{ '--soil': L.tone(LAND[L.season].deep), '--air': L.haze } as CSSProperties}>
+    <LampInk />
+    <div className="frame"><div className="map">
+      <Sky />
+      <div className="roll" ref={roll} onScroll={onScroll}>{STATIONS.map((x, i) => <section key={x.id} className="stop" data-i={i} inert={i !== view}>
+        {(i === view || (near && Math.abs(i - view) === 1)) && <>
+          <Land id={x.id} />
+          {i > here ? <div className="mist" /> : i === here && arrived && <div className="mist open" />}
+          <Road c={c} s={x} at={i === here ? at : null} lit={lit} pal={i === here ? pal : null} />
+        </>}
+      </section>)}</div>
+      <Weather />
+      <div className="map-top">
+        <a className="pill" href="#/practice" aria-label={`连续学了 ${days} 天，看打卡记录`}><Flame /><b className="num">{days}</b>天</a>
+        <a className="pill" href="#/album" aria-label={`印章 ${stamps} 枚，共 10 枚，打开印章册`}><i className="hanko" lang="ja">印</i><b className="num">{stamps}</b>/ 10</a>
+      </div>
+      <p className="cartouche" aria-hidden="true" key={s.id} lang="ja"><b>{s.ja}</b><span>{s.kana ? 'たびのはじまり' : `その${KAN[N5_STATIONS.indexOf(s)]}`}</span></p>
+      {view > 0 && <button className="turn back" aria-label={`看前一站：${STATIONS[view - 1].zh}`} onClick={() => look(view - 1)}><Icon name="next" /></button>}
+      {view < STATIONS.length - 1 && <button className="turn" aria-label={`看下一站：${STATIONS[view + 1].zh}`} onClick={() => look(view + 1)}><Icon name="next" /></button>}
+    </div></div>
+    <div className="trip-foot">
+      {update}
+      {backupDue(snap.settings, now) && snap.cards.length > 0 && <Notice kind="warn"><div className="row"><p className="grow">已经超过 7 天没有备份学习记录。</p><a className="btn" href="#/me">去备份</a></div></Notice>}
+      <section className="trip-card" key={view === here ? 'here' : s.id}>
+        <div className="row"><h1>{stationTitle(s)}</h1><Lights s={s} passed={passed} here={view === here} /></div>
+        {view === here ? <Today c={c} plan={plan} /> : <>
+          <h2>{stamped(s, passed) ? '这一站的灯都亮了。' : `第 ${s.from}–${s.to} 课`}</h2>
+          <p className="muted">{s.ids.some(id => nameOf(c, id)) ? view > here ? '达摩还没走到这里。' : '点亮着的灯，可以回看那一课。' : '这一站的课还没做好，会陆续加入。'}</p>
+          <a className="btn main" href="#/today" onClick={e => { e.preventDefault(); history.replaceState(null, '', '#/today'); look(here) }}>回到达摩身边</a></>}
+      </section>
+      <InstallHint />
     </div>
-    {s === here ? <Card c={c} plan={plan} minutes={minutes} /> : <section className="trip-card"><h2>第 {s.from}–{s.to} 课</h2>
-      <p className="small muted">{s.ids.some(name) ? '点走过的石头，可以回看那一课。' : '这一站的课还没做好，会陆续加入。'}</p>
-      <a className="btn main" href="#/today">回到达摩身边</a></section>}
-    <div className="trip-top"><InstallHint /></div>
+  </div>
+}
+const Flame = () => <svg viewBox="0 0 22 24" width="18" height="20" aria-hidden="true"><path d="M11 1C13 7 20 9 20 16A9 7.5 0 0 1 2 16C2 12 5 11 6 7 8 8 9 10 9 11 11 9 12 5 11 1Z" fill="#FF8A3C" /><path d="M11 12C12 15 15 15 15 18.5A4 3.6 0 0 1 7 18.500C7 16 10 15 11 12Z" fill="#FFE07A" /></svg>
+
+/** 这一站亮了几盏灯 */
+export function Lights({ s, passed, here }: { s: Station; passed: Set<string>; /** 达摩在这一站：下一盏标出来 */ here?: boolean }) {
+  const n = here ? walked(s, passed) : -1
+  return <span className="lights" role="img" aria-label={`${s.ids.length} 盏灯，亮了 ${walked(s, passed)} 盏`}>{s.ids.map((id, i) => <i key={id} className={passed.has(id) ? 'on' : i === n ? 'next' : undefined} />)}</span>
+}
+
+/** 路边的灯：一课一盏 */
+function Road({ c, s, at, lit, pal }: { c: Content; s: Station; at: string | null; lit: string | null; pal: ReactNode }) {
+  const { snap } = useStore()
+  const passed = usePassed()
+  const { L } = useLight()
+  const spots = spotsOf(s.ids.length)
+  return <ol aria-label={`${s.zh}的路线`}>{s.ids.map((id, i) => {
+    const p = spots[i], n = s.from + i, title = nameOf(c, id)
+    const ok = passed.has(id), now = id === at, seen = snap.lessons.some(l => l.lessonId === id)
+    const st: LampState = ok ? 'lit' : now ? 'now' : seen ? 'seen' : 'dim'
+    const label = `第 ${n} 课${title ? `：${title}` : ''}，${ok ? '已通过' : now ? '正在学' : seen ? '学过' : title ? '未解锁' : '还没做好'}`
+    const lamp = <><i className="glow" /><Lamp n={n} state={st} L={L} /></>
+    return <li key={id} className={`spot ${st}${id === lit ? ' just' : ''}`} style={{ '--x': p.x, '--y': p.y, '--k': p.k, '--px': p.px, '--py': p.py, zIndex: Math.round(p.y) } as CSSProperties}>
+      {ok || now || seen ? <a href={`#/${s.kana ? `kana/${n}` : `lesson/${id}`}`} aria-label={label} aria-current={now ? 'step' : undefined}>{lamp}</a> : <span role="img" aria-label={label}>{lamp}</span>}
+      {now && pal}
+    </li>
+  })}</ol>
+}
+
+/** 站在路上的达摩。点一下它会说话。 */
+function Pal({ plan, arrived, lit, at }: { plan: Plan; arrived: boolean; lit: string | null; at: string }) {
+  const { snap } = useStore()
+  const passed = usePassed(), all = n5Done(passed), s = stationOf(at)!
+  const [now] = useState(() => new Date())
+  const done = !plan.blocks && !plan.testPending && !plan.reviewIds.length && snap.log.length > 0
+  const [lines] = useState(() => talk({ now, log: snap.log, arrived, lit: !!lit, done, both: all, reviews: plan.reviewIds.length, test: plan.testPending, left: s.ids.length - walked(s, passed) }))
+  const [n, setN] = useState(0)
+  const [say, setSay] = useState<Line | null>(lines[0])
+  const [poke, setPoke] = useState(0)
+  const loud = snap.settings.sound !== false
+  // 说完过一会儿就收起来
+  useEffect(() => { const t = setTimeout(() => setSay(null), n ? 7000 : 11000); return () => clearTimeout(t) }, [n])
+  useEffect(() => { if (lit) { const t = setTimeout(() => sfx('lamp'), 700); return () => clearTimeout(t) } }, [lit])
+
+  function tap() {
+    const next = lines[n + 1] ?? chat(n + 1 - lines.length + now.getDate())
+    setN(n + 1); setSay(next); setPoke(poke + 1)
+    navigator.vibrate?.(12)
+    if (loud) void playOnce(next.audio)
+  }
+  // 点亮上一盏灯以后，从那里跳到新的一盏旁边
+  const from = lit ? spotsOf(s.ids.length)[s.ids.indexOf(lit)] : undefined
+  const wear = done ? undefined : outfit(now)
+  return <>
+    <button className={`pal${from ? ' hop' : arrived ? ' drop' : ''}`} aria-label="达摩。点一下，它会说话" onClick={tap} style={from && { '--fx': from.px, '--fy': from.py } as CSSProperties}>
+      <span className={poke ? `poke p${poke % 3}` : 'idle'} key={poke}>{done ? <Tub done={all} /> : <Daruma mood={wear === 'nightcap' && !poke ? 'sleepy' : poke ? 'smile' : 'happy'} wear={wear} done={all} />}</span>
+    </button>
+    <div className="say-box" role="status">{say && <div className="say" key={say.id + n}>
+      <button aria-label={`听达摩说：${say.zh}`} onClick={() => void playOnce(say.audio)}><Icon name="sound" /></button>
+      <div><Ja text={say.ja} furigana="always" /><p><Mixed text={say.zh} /></p></div></div>}</div>
   </>
 }
-const done = n5Done
-const Flame = () => <svg viewBox="0 0 22 24" width="20" height="22" aria-hidden="true"><path d="M11 1C13 7 20 9 20 16A9 7.5 0 0 1 2 16C2 12 5 11 6 7 8 8 9 10 9 11 11 9 12 5 11 1Z" fill="#F0702E" /><path d="M11 12C12 15 15 15 15 18.5A4 3.6 0 0 1 7 18.5C7 16 10 15 11 12Z" fill="#FFD766" /></svg>
 
 /** 今天要做的事 */
-function Card({ c, plan, minutes }: { c: Content; plan: ReturnType<typeof currentPlan>; minutes: number }) {
+function Today({ c, plan }: { c: Content; plan: Plan }) {
   const { snap } = useStore()
+  const { minutes } = snap.settings
   const lesson = c.pack.lessons.find(l => l.id === plan.lessonId)
   const kanaNo = plan.lessonId?.match(/^kana-(\d+)$/)?.[1]
   const fresh = snap.log.length === 0 && snap.lessons.length === 0
@@ -106,69 +189,30 @@ function Card({ c, plan, minutes }: { c: Content; plan: ReturnType<typeof curren
   if (plan.testPending) steps.push({ key: 'test', title: testName, to: plan.lessonId === 'kana-test' ? 'kana-test' : kanaNo ? `kana-quiz/${kanaNo}` : `test/${plan.lessonId}`, go: '开始测验' })
   const [first, second] = steps
   const play = canPlay(c, snap)
-  return <section className="trip-card">
-    {plan.paused && <p className="small">待复习的比较多，今天先复习，不上新课。明天再继续。</p>}
+  return <>
+    {plan.paused && <p className="small muted">待复习的比较多，今天先复习，不上新课。</p>}
     {first ? <>
       <h2>{first.title}</h2>
-      {second ? <p className="small muted">然后：{second.title}</p> : first.key === 'learn' ? <p className="small muted">{lesson ? `新学 ${plan.blocks * 4} 个词` : fresh ? `从零开始，先学五十音。每天约 ${minutes} 分钟。` : '学完做个小测验'}</p> : null}
+      {second ? <p className="muted">然后：{second.title}</p> : first.key === 'learn' ? <p className="muted">{lesson ? `新学 ${plan.blocks * 4} 个词` : fresh ? `从零开始，先学五十音。每天约 ${minutes} 分钟。` : '学完做个小测验'}</p>
+        : first.key === 'test' ? <p className="muted">通过了，就能再点亮一盏灯。</p> : null}
       <div className="row">{play && <a className="btn" href="#/game">闯关</a>}<a className="btn main grow" href={`#/${first.to}`}>{first.go}</a></div>
     </> : <>
       <h2>今天的学习完成了。</h2>
-      <p className="small muted">{plan.lessonId === null ? '现有的课都学完了。继续每天复习，后面的课做好后会出现在地图上。' : '明天继续。睡一觉再复习，记得更牢。'}</p>
-      {play && <a className="btn main" href="#/game">再来一局闯关</a>}
+      <Learned c={c} />
+      <p className="muted">{plan.lessonId === null ? '现有的课都学完了。继续每天复习，后面的课做好后会出现在地图上。' : '睡一觉，明天再复习，会记得更牢。'}</p>
+      {play && <a className="btn" href="#/game">再来一局闯关</a>}
     </>}
     {!snap.settings.kanaPassed && plan.lessonId !== 'kana-test' && <a className="btn plain small" href="#/kana-test">已经会五十音？直接考测验</a>}
-  </section>
-}
-
-/** 印章册 */
-export function Album({ c }: { c: Content }) {
-  const passed = usePassed(), all = n5Done(passed)
-  const { snap } = useStore()
-  const plan = currentPlan(c, snap)
-  const here = plan.lessonId ? stationOf(plan.lessonId) : undefined
-  const Page = ({ list, label }: { list: typeof STATIONS; label: string }) => <ol className="album" aria-label={label}>{list.map(s => {
-    const got = stamped(s, passed)
-    return <li key={s.id}><a href={`#/today/${STATIONS.indexOf(s) + 1}`}><Seal s={s} got={got} now={s === here} /><strong>{s.zh}</strong>
-      <span className="small muted">{got ? '盖好了' : s === here ? `正在走 ${walked(s, passed)} / ${s.ids.length}` : `第 ${s.from}–${s.to} 课`}</span></a></li>
-  })}</ol>
-  return <>
-    <h1>印章册</h1>
-    <div className="row wish"><Daruma mood={all ? 'party' : 'happy'} done={all} /><p>{all ? 'N5 的十枚印章集满了，愿望实现了！' : '从东京走到广岛，集满 10 枚，就画上达摩的另一只眼。'}</p></div>
-    <section className="stack"><h2>N5</h2><Page list={N5_STATIONS} label="N5 的印章" /><p className="small muted">现在有 {c.pack.lessons.length} 课，全部约 50 课，会陆续加入。走到广岛以后，还有两套模拟考。</p></section>
-    <section className="stack"><h2>出发前：五十音</h2><Page list={STATIONS.filter(s => s.kana)} label="五十音的印章" /></section>
-    <section className="stack"><h2>以后的旅行</h2><ul className="list">{['N4', 'N3', 'N2', 'N1'].map(n => <li key={n} className="item muted"><span className="grow">{n}</span><span className="small">准备中</span></li>)}</ul></section>
   </>
 }
 
-/** N5 全部课程完成后的规模（设计文档第 4 节） */
-const N5 = { vocab: 800, grammar: 80, reading: 25, listening: 25 }
-
-/** 复习、闯关、打卡和进度 */
-export function Practice({ c }: { c: Content }) {
+/** 今天新学会的词，点一下可以听 */
+function Learned({ c }: { c: Content }) {
   const { snap } = useStore()
-  const passed = usePassed()
-  useDay()
-  const plan = currentPlan(c, snap)
-  const count = (p: string) => snap.cards.filter(x => x.id.startsWith(p)).length
-  const passages = (kind: string) => c.pack.lessons.filter(l => l.passage.kind === kind && passed.has(l.id)).length
-  const skills = [
-    ['文字词汇', count('n5-w'), N5.vocab, '词'], ['语法', count('n5-g'), N5.grammar, '个'],
-    ['阅读', passages('reading'), N5.reading, '篇'], ['听力', passages('listening'), N5.listening, '段'],
-  ] as const
-  return <>
-    <h1>复习</h1>
-    <StreakStrip now={new Date()} done={n5Done(passed)} />
-    <section className="stack">
-      {plan.reviewIds.length ? <a className="btn main" href="#/review">复习 {plan.reviewIds.length} 个</a> : <Notice kind="good"><p>现在没有要复习的内容。</p></Notice>}
-      {canPlay(c, snap) && <a className="btn green" href="#/game">玩一局闯关</a>}
-    </section>
-    <ul className="list">
-      <li><a href="#/kana-chart"><span className="grow">五十音图</span><Icon name="next" /></a></li>
-      <li><a href="#/mock"><span className="grow">模拟考</span><Icon name="next" /></a></li>
-    </ul>
-    {snap.settings.kanaPassed && <section className="stack"><h2>N5 进度</h2><div className="skills">
-      {skills.map(([name, n, max, unit]) => <div key={name} style={{ display: 'contents' }}><span>{name}</span><Progress value={n} max={max} label={name} /><span className="small muted num">{n} / {max} {unit}</span></div>)}
-    </div></section>}
-  </>
+  const d = new Date(), tomorrow = +new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)
+  const ids = new Set(snap.cards.filter(x => x.reps === 0 && +x.due === tomorrow).map(x => x.id))
+  const got = [...c.pack.words.filter(w => ids.has(w.id)).map(w => ({ id: w.id, ja: w.surface, zh: w.meaning, audio: w.audio })), ...c.kana.filter(k => ids.has(k.id)).map(k => ({ id: k.id, ja: k.char, zh: k.romaji, audio: k.audio }))]
+  if (!got.length) return null
+  return <div className="learned"><p className="small muted">今天新学了 {got.length} 个：</p>
+    <div className="chips">{got.map(w => <button key={w.id} lang="ja" aria-label={`听「${w.ja}」，${w.zh}`} onClick={() => void playOnce(w.audio)}>{w.ja}</button>)}</div></div>
 }

@@ -9,8 +9,14 @@ export interface Settings {
   speed?: 'normal' | 'slow'
   /** 音效。没有这一项就是开着。 */
   sound?: boolean
+  /** 对达摩许的愿。null 是「以后再说」；没有这一项就是还没问过。 */
+  wish?: Wish | null
+  /** 走到过的最远一站，第一次走到时雾会散开 */
+  arrived?: number
   firstUseAt: string; lastBackupAt: string | null
 }
+export const WISHES = ['exam', 'travel', 'friend', 'other'] as const
+export interface Wish { kind: (typeof WISHES)[number]; text: string }
 /** 做到一半的测验。五十音的题目是随机出的，所以连题目一起存。 */
 export interface Session { key: string; index: number; answers: number[]; questionIds: string[]; questions?: Question[]; updatedAt: string }
 export interface Report { itemId: string; note: string; at: string }

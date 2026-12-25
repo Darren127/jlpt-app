@@ -6,10 +6,12 @@ import type { Patch, Session } from '../../data/db'
 import { addToday } from '../hooks'
 import { useStore } from '../store'
 import { AudioButton } from './AudioButton'
-import { Notice, ReportButton, Study } from './Bits'
+import { ReportButton, Shout, Study } from './Bits'
 import { Squares } from './Hana'
-import { Arrival } from './Scenes'
+import { Victory } from './Scenes'
+import { stationOf } from '../../core/trip'
 import { sfx } from '../sfx'
+import { Daruma } from './Daruma'
 import { Icon } from './Icon'
 import { Gloss, Ja, Mixed } from './Ja'
 
@@ -29,6 +31,8 @@ interface Props {
   questions: Question[]
   /** 通过后写在红花中间的字 */
   stamp?: string
+  /** 正式测验是哪一课的：通过时点亮那盏灯 */
+  lessonId?: string
   /** 及格线；0 表示只练习，做完就算过 */
   pass: number
   /** 不及格时：只重做错题，或整份重来 */
@@ -91,7 +95,6 @@ export function Quiz(p: Props) {
       ...extra, ...(p.pass > 0 && round === 0 && { log: [addToday(s.log, { tests: 1 }, now)] }), stats: [...stats.values()], cards: [...cards, ...(extra.cards ?? [])],
       ...(again ? { sessions: [session(r.wrongIds, [], round + 1)] } : { dropSessions: [...(extra.dropSessions ?? []), p.sessionKey] }),
     })
-    if (passed && p.pass > 0) sfx('win')
     setResult({ right: qs.length - r.wrongIds.length - all.filter(a => a === SKIPPED).length, total: all.filter(a => a !== SKIPPED).length, wrong: r.wrongIds, passed })
   }
 
@@ -104,7 +107,7 @@ export function Quiz(p: Props) {
     if (busy.current) return // 连点只算一次
     busy.current = true
     setPicked(i)
-    sfx(i === qs[answers.length].answer ? 'right' : 'wrong')
+    sfx(i === qs[answers.length].answer ? 'right' : 'wrong', answers.filter((a, j) => a === qs[j].answer).length)
     save({ sessions: [session(ids, [...answers, i], round)] })
   }
   function skip() {
@@ -125,15 +128,17 @@ export function Quiz(p: Props) {
       if (p.retry === 'fresh') { p.onRestart?.(); return }
       setIds(result.wrong); setRound(round + 1); setAnswers([]); setResult(null)
     }
+    const won = p.pass > 0 && result.passed
     return (
-      <Study title={p.title} foot={result.passed
+      <Study title={p.title} scene={won && <Victory station={stationOf(p.lessonId ?? '')?.id ?? 'hiragana'} lamp={+(p.lessonId?.match(/\d+$/)?.[0] ?? 1)} stamp={p.stamp ?? '合'} />} foot={result.passed
         ? <button className="btn main" onClick={p.onDone}>{p.doneLabel}</button>
         : <button className="btn main" onClick={redo}>{p.retry === 'fresh' ? '换一批题再考' : `重做错的 ${result.wrong.length} 题`}</button>}>
-        {p.pass > 0 && result.passed && <div className="passed"><Arrival stamp={p.stamp ?? '合'} /><p lang="ja" className="praise">よくできました</p><p>通过了。</p></div>}
-        <h2 className={p.pass > 0 && result.passed ? 'center' : undefined}>答对 {result.right} 题，共 {result.total} 题</h2>
-        {p.pass > 0 && result.passed && p.reward}
+        {won ? <div className="passed"><p lang="ja" className="praise">よくできました</p><p>通过了。</p></div>
+          : <div className="passed rest"><Daruma mood={p.pass > 0 ? 'cheer' : 'smile'} size={132} />{p.pass > 0 && <p lang="ja" className="shout no">ドンマイ！</p>}</div>}
+        <h2 className="center">答对 {result.right} 题，共 {result.total} 题</h2>
+        {won && p.reward}
         {p.pass > 0 && !result.passed && (
-          <Notice kind="warn"><p>{p.retry === 'fresh' ? `要答对 ${Math.round(p.pass * 100)}% 才通过。` : '还差一点。把错的题重做一遍，全部答对就通过。'}</p></Notice>)}
+          <p className="center muted">{p.retry === 'fresh' ? `这 ${result.right} 题已经是你的了。要答对 ${Math.round(p.pass * 100)}% 才通过，换一批题再来。` : `这 ${result.right} 题已经是你的了。只要把错的题重做一遍，全部答对就通过。`}</p>)}
         {result.wrong.length > 0 && <section className="stack">
           <h3>答错的题</h3>
           {result.wrong.map(id => {
@@ -174,12 +179,13 @@ export function Quiz(p: Props) {
             </button>
           })}
         </div>
-        {picked !== null && <div role="status"><Notice kind={right ? 'good' : 'bad'}>
-          <p><strong>{right ? '答对了' : '答错了'}</strong></p>
-          {q.script && <Ja text={q.script} />}
-          <p><Mixed text={q.explain} /></p>
-          <ReportButton itemId={q.id} />
-        </Notice></div>}
+        {picked !== null && <div role="status" className={`answer-box ${right ? 'good' : 'bad'}`}>
+          <Daruma mood={right ? 'smile' : 'cheer'} size={60} wear="headband" />
+          <div className="grow stack"><div className="row"><strong className="grow">{right ? '答对了' : '答错了'}</strong><Shout ok={right} seed={n} /></div>
+            {q.script && <Ja text={q.script} />}
+            <p><Mixed text={q.explain} /></p>
+            <ReportButton itemId={q.id} /></div>
+        </div>}
       </div>
     </Study>
   )

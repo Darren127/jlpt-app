@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } f
 import type { Example } from '../../content/types'
 import { go } from '../hooks'
 import { useStore } from '../store'
+import { pick, RIGHT, WRONG } from '../../core/voice'
 import { AudioButton } from './AudioButton'
 import { Icon, type IconName } from './Icon'
 import { Gloss, Ja } from './Ja'
@@ -19,6 +20,12 @@ function guard(e: MouseEvent) {
 export function Notice({ kind = 'info', children }: { kind?: 'info' | 'good' | 'bad' | 'warn'; children: ReactNode }) {
   const icon = { info: 'info', good: 'check', bad: 'alert', warn: 'alert' }[kind] as IconName
   return <div className={`notice ${kind}`} role={kind === 'bad' ? 'alert' : undefined}><Icon name={icon} /><div className="grow stack">{children}</div></div>
+}
+
+/** 答完一题，达摩用日语说一句 */
+export function Shout({ ok, seed }: { ok: boolean; seed: number }) {
+  const l = pick(ok ? RIGHT : WRONG, seed)
+  return <p className={ok ? 'shout' : 'shout no'}><Ja inline text={l.ja} furigana="always" /><span className="small">{l.zh}</span></p>
 }
 
 export function Progress({ value, max, label }: { value: number; max: number; label: string }) {

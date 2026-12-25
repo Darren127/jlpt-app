@@ -10,6 +10,7 @@ const PATHS = {
   seal: 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M7.500 9h9M8.500 12h7M9.500 9v7.500M14.500 9v7.500',
   me: 'M12 12a4 4 0 1 0 0-8a4 4 0 0 0 0 8M4 21c.5-4 4-6 8-6s7.500 2 8 6',
   next: 'M9 5l7 7-7 7',
+  back: 'M15 5l-7 7 7 7',
   lock: 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3',
 }
 export type IconName = keyof typeof PATHS

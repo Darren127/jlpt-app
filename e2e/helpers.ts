@@ -13,6 +13,20 @@ export async function tap(page: Page, target: Locator) {
   await target.click()
 }
 
+/** 第一次打开会先请人许愿 */
+export const skipWish = (page: Page) => page.getByRole('button', { name: '以后再说' }).click()
+/** 用鼠标把达摩的眼睛涂满 */
+export async function paintEye(page: Page) {
+  const pad = page.getByRole('img', { name: '用手指把达摩的眼睛涂黑' })
+  await expect(pad).toBeVisible()
+  await page.waitForTimeout(1000) // 等镜头推近
+  const b = (await page.locator('.eye-pad .ring').boundingBox())!, r = b.width / 2, x = b.x + r, y = b.y + r
+  await page.mouse.move(x - r * .7, y - r * .7)
+  await page.mouse.down()
+  for (let k = -.7; k <= .75; k += .18) { await page.mouse.move(x - r * .8, y + r * k, { steps: 6 }); await page.mouse.move(x + r * .8, y + r * (k + .09), { steps: 6 }) }
+  await page.mouse.up()
+}
+
 /** 按题目内容找答案。五十音题：看字用读音，听音用正在播放的文件。 */
 export async function answerAll(page: Page) {
   for (;;) {

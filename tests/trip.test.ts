@@ -1,6 +1,9 @@
 import { expect, test } from 'vitest'
 import { N5_STATIONS, n5Done, passedSet, stamped, STATIONS, stationOf, walked } from '../src/core/trip'
-import { landscape, seal } from '../src/ui/art/svg'
+import { lightAt } from '../src/ui/art/light'
+import { landscape, sky, spotsOf } from '../src/ui/art/scenes'
+import { seal } from '../src/ui/art/seal'
+import { stairs } from '../src/ui/art/stairs'
 
 const pass = (...ids: string[]) => ids.map(lessonId => ({ lessonId, passed: true }))
 test('ten N5 stops of five lessons, after two kana villages', () => {
@@ -16,7 +19,17 @@ test('stamps count passed lessons only; passing the kana test finishes both vill
   expect(stamped(STATIONS[0], p)).toBe(true)
   expect(n5Done(passedSet(pass(...N5_STATIONS.flatMap(s => s.ids)), true))).toBe(true)
 })
-test('every station has its own scenery and stamp', () => {
-  expect(new Set(STATIONS.map(s => landscape(s.id))).size).toBe(STATIONS.length)
-  for (const s of STATIONS) { expect(seal(s.id, s.ja, 'red')).not.toContain('undefined'); expect(landscape(s.id)).not.toMatch(/undefined|NaN/) }
+test('every station has its own scenery and stamp, at any hour of any season', () => {
+  const noon = lightAt(13, 'spring')
+  expect(new Set(STATIONS.map(s => landscape(s.id, noon, 'a').far + landscape(s.id, noon, 'a').mid)).size).toBe(STATIONS.length)
+  expect(new Set(STATIONS.map(s => seal(s.id, s.ja, 'red'))).size).toBe(STATIONS.length)
+  for (const season of ['spring', 'summer', 'autumn', 'winter'] as const) for (const h of [0, 5.5, 13, 17.7, 21]) {
+    const L = lightAt(h, season)
+    expect(sky(L, new Date(2026, 5, 1), 'a')).not.toMatch(/undefined|NaN/)
+    expect(stairs(L, 3, 8)).not.toMatch(/undefined|NaN/)
+    for (const s of STATIONS) { const v = landscape(s.id, L, 'a'); expect(v.far + v.mid + v.near).not.toMatch(/undefined|NaN/) }
+  }
+})
+test('there is a place on the road for every lamp', () => {
+  for (const s of STATIONS) expect(spotsOf(s.ids.length)).toHaveLength(s.ids.length)
 })

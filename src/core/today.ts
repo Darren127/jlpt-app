@@ -1,6 +1,6 @@
 import { DAILY_REVIEWS, dueCards, dueCount, type Card } from './srs'
 
-export interface LessonState { lessonId: string; blocksDone: 0 | 1 | 2 | 3 | 4; bestScore: number | null; passed: boolean }
+export interface LessonState { lessonId: string; blocksDone: 0 | 1 | 2 | 3 | 4; bestScore: number | null; passed: boolean; /** 第一次通过的日子，写在印章旁边。以前的记录里没有。 */ passedAt?: string }
 /** date 是当地日期 YYYY-MM-DD */
 export interface DayLog { date: string; blocks: number; reviews: number; /** 五十音课数，和 N5 的新词分开算 */ kana?: number; /** 闯关的局数 */ games?: number; /** 做完的正式测验 */ tests?: number }
 export type Minutes = 10 | 15 | 30

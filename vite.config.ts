@@ -15,7 +15,7 @@ export default defineConfig({
     registerType: 'prompt',
     manifest: {
       name: 'Gambatte Japanese', short_name: 'Gambatte', description: '从五十音到 N1，每天学一点日语', lang: 'zh-CN',
-      display: 'standalone', background_color: '#FBFDFC', theme_color: '#0E5C46', start_url: './', scope: './',
+      display: 'standalone', background_color: '#12275C', theme_color: '#12275C', start_url: './', scope: './',
       icons: [
         { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
         { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
@@ -24,7 +24,12 @@ export default defineConfig({
     },
     workbox: {
       globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+      globIgnores: ['**/wenkai-more-*'], // 只有自己写愿望时才用得到，用到了再下载
       runtimeCaching: [{
+        urlPattern: ({ url }) => url.pathname.endsWith('.woff2'),
+        handler: 'CacheFirst',
+        options: { cacheName: 'fonts', cacheableResponse: { statuses: [200] } },
+      }, {
         urlPattern: ({ url }) => url.pathname.endsWith('.mp3'),
         handler: 'CacheFirst',
         // iPhone 播放音频时只请求一部分文件，所以要支持 rangeRequests，并且只缓存完整的回应

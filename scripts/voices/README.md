@@ -9,3 +9,7 @@ HTS voice tohoku-f01 is licensed under the [Creative Commons Attributions 4.0](h
 <a rel="license" href="http://creativecommons.org/licenses/by/4.0/"><img alt="creativecommonslicense4.0" style="border-width:0" src="https://i.creativecommons.org/l/by/4.0/88x31.png" /></a><br />
 
 Please see COPYRIGHT.txt.
+
+---
+
+本仓库只收了其中两个：`tohoku-f01-neutral`（课程）和 `tohoku-f01-happy`（达摩说话），文件没有改动。

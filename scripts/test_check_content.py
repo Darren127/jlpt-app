@@ -1,6 +1,6 @@
 import copy, pathlib
 import pytest
-from check_content import check
+from check_content import check, check_daruma
 
 W = ["私|わたし","学生|がくせい","先生|せんせい","会社員|かいしゃいん","医者|いしゃ","人|ひと","はい|はい","いいえ|いいえ",
      "友達|ともだち","名前|なまえ","日本|にほん","中国|ちゅうごく","日本語|にほんご","英語|えいご","大学|だいがく","何|なに"]
@@ -61,3 +61,13 @@ def test_prohibition_and_words_with_o_count_as_learned():
     from check_content import unknown
     assert unknown("お{菓子|かし}を{食|た}べてはいけません。", {"お菓子", "食べる"}) == []
     assert unknown("お{菓子|かし}です。", {"食べる"}) != []
+
+def daruma(tmp_path, ja="{水|みず}、{飲|の}んだ？", zh="你喝水了吗？", *spoken):
+    (tmp_path / "d-poke-0.mp3").touch()
+    return check_daruma({"poke": [[ja, zh, *spoken]]}, tmp_path)
+def test_daruma_line_passes(tmp_path): assert daruma(tmp_path) == []
+def test_daruma_kanji_without_reading(tmp_path): has(daruma(tmp_path, "水、{飲|の}んだ？"), "d-poke-0", "注音")
+def test_daruma_wrong_reading(tmp_path): has(daruma(tmp_path, "{水|すいい}、{飲|の}んだ？"), "d-poke-0", "读音")
+def test_daruma_spoken_form_must_match(tmp_path): has(daruma(tmp_path, "{目|め}を{描|か}いて。", "画眼睛。", "めを、えがいて。"), "d-poke-0", "读音")
+def test_daruma_chinese_has_no_ruby_marks(tmp_path): has(daruma(tmp_path, zh="去{初詣|はつもうで}。"), "d-poke-0", "中文")
+def test_daruma_missing_audio(tmp_path): has(check_daruma({"letters": {"tokyo": {"ja": "はい。", "jaZh": "是。", "zh": ["好。"]}}}, tmp_path), "d-letters-tokyo", "音频")
